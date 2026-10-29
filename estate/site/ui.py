@@ -9,7 +9,9 @@ UI_FILES = ['index.html', 'model.html', 'quantile-validation.html', 'potential-v
             'research.js', 'release-status.js', 'product.css', 'product.js',
             'styles.css', 'filter-select.js', 'app.js', 'potential.js', 'data-store.js', 'result-pages.js',
             'xlsx-export.js', 'estate-export.js', 'downloads/estate-excel-helper.zip',
-            'model.js', '404.html', 'vendor/leaflet.css', 'vendor/leaflet.js', 'vendor/LICENSE.txt']
+            'model.js', '404.html', 'vendor/leaflet.css', 'vendor/leaflet.js', 'vendor/LICENSE.txt',
+            'evidence/index.html', 'evidence/app.mjs', 'evidence/static-api.mjs',
+            'evidence/flow.mjs', 'evidence/style.css']
 
 
 def copy_ui(output, source=Path('web')):
@@ -36,5 +38,17 @@ def copy_ui(output, source=Path('web')):
                 version = hashlib.sha256((output / name).read_bytes()).hexdigest()[:16]
                 html = html.replace('"' + name + '"', '"' + name + '?v=' + version + '"')
         (output / page).write_text(html, encoding='utf-8', newline='\n')
+    # Version the nested module graph as well as its entry point on GitHub Pages.
+    evidence = output / 'evidence'
+    module = (evidence / 'app.mjs').read_text(encoding='utf-8')
+    for name in ('flow.mjs', 'static-api.mjs'):
+        version = hashlib.sha256((evidence / name).read_bytes()).hexdigest()[:16]
+        module = module.replace("'./" + name + "'", "'./" + name + '?v=' + version + "'")
+    (evidence / 'app.mjs').write_text(module, encoding='utf-8', newline='\n')
+    html = (evidence / 'index.html').read_text(encoding='utf-8')
+    for name in ('app.mjs', 'style.css'):
+        version = hashlib.sha256((evidence / name).read_bytes()).hexdigest()[:16]
+        html = html.replace('"./' + name + '"', '"./' + name + '?v=' + version + '"')
+    (evidence / 'index.html').write_text(html, encoding='utf-8', newline='\n')
     (output / '.nojekyll').touch()
     return {name: hashlib.sha256((output / name).read_bytes()).hexdigest() for name in UI_FILES}

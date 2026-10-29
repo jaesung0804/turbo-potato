@@ -39,6 +39,8 @@ jobs:
         run: python -m estate.site.local_release download --tag "$RELEASE_TAG" --checksum "$SITE_SHA256" --sha "$GITHUB_SHA"
       - name: 가격·전체 목록·분위수 연결 검사
         run: node tests/check_bundle.cjs .work/site
+      - name: Attach checksum-pinned public candidate evidence
+        run: python -m estate.site.candidate_evidence
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

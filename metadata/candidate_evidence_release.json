@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "release_tag": "estate-evidence-20261029-v1",
+  "asset_name": "candidate-evidence-20261029.zip",
+  "archive_bytes": 15826967,
+  "archive_sha256": "b4db45992837f62eb2861eff905944d75298d6dea4f19243e6451837cd316a3a",
+  "uncompressed_bytes": 84185567,
+  "file_count": 318,
+  "manifest_sha256": "e49000f22b0dec5af38a3efb4096bc3747efab9172a1cb4a4588aea7de8fdc0d",
+  "data_version": "9e53b067af54a5a21014079acc92d756130cc1dac12b810aefd32f4d272ced70",
+  "source_contract_max": "2026-10-06",
+  "recent_window": [
+    "2026-04-10",
+    "2026-10-06"
+  ],
+  "full_groups": 57444,
+  "complex_groups": 18204,
+  "model_policy_groups": 55394,
+  "excluded_groups": 2050,
+  "budget_groups": 1608,
+  "school_groups": 39827,
+  "station_groups": 39724,
+  "conflict_groups": 103,
+  "unresolved_groups": 17617,
+  "raw_transaction_rows_in_archive": 0,
+  "complete_market_collection": false,
+  "operating_model_replacement": false,
+  "source_csv_sha256": "8e33df9b92e9680b7ba0e736e190effd46c7be60eaa43c77805a34eac4d9b6a7"
+}
