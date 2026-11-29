@@ -19,6 +19,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
+    env:
+      PAGES_ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -46,8 +48,13 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
+          name: ${{ env.PAGES_ARTIFACT_NAME }}
           path: .work/site
+      - name: Allow time for the uploaded Pages artifact to be listed
+        run: sleep 30
       - uses: actions/deploy-pages@v4
         id: deployment
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT_NAME }}
       - name: 실제 공개 파일 확인
         run: python -m estate.site.verify --url 'https://jaesung0804.github.io/turbo-potato/' --sha "$GITHUB_SHA"
