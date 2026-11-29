@@ -45,6 +45,10 @@ jobs:
         run: python -m estate.site.candidate_evidence
       - name: Attach verified public 180-day transaction summaries
         run: python -m estate.site.trade_release install
+      - name: Apply verified monthly results and check the native dashboard
+        run: |
+          python -m estate.site.monthly_results
+          node tests/check_bundle.cjs .work/site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

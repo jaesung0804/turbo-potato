@@ -33,6 +33,9 @@ def verify(base, expected_sha, expected_manifest):
     for key in ['potential', 'transaction_valuation']:
         if manifest.get(key):
             assets.append(manifest[key])
+    from estate.site.monthly_results import previous_assets
+    assets += previous_assets(manifest)
+    assets = list({(a['url'], a['sha256'], a['bytes']): a for a in assets}.values())
     for asset in assets:
         body = fetch(urljoin(base, asset['url']))
         if len(body) != asset['bytes'] or hashlib.sha256(body).hexdigest() != asset['sha256']:

@@ -13,9 +13,19 @@ const DashboardData = (() => {
     }
     return new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
   }
+  function chooseSnapshot(manifest, search = typeof location === 'undefined' ? '' : location.search) {
+    const update = manifest.monthly_results;
+    if (!update?.previous || !search || new URLSearchParams(search).get('modelEdition') !== 'previous') return manifest;
+    const previous = update.previous;
+    return {...manifest,
+      recommendations: update.price_applied ? previous.recommendations : manifest.recommendations,
+      model: update.price_applied ? {...manifest.model, ...previous.model} : manifest.model,
+      potential: update.rank_applied ? previous.potential : manifest.potential,
+      selected_model_edition: 'previous'};
+  }
   async function open() {
     const r=await fetch("data/dashboard_manifest.json",{cache:"no-cache"});if(!r.ok)throw Error(`자료 응답 ${r.status}`);
-    const manifest=await r.json();if(manifest.schema_version!==1)throw Error("지원하지 않는 자료 버전");
+    const manifest=chooseSnapshot(await r.json());if(manifest.schema_version!==1)throw Error("지원하지 않는 자료 버전");
     const [catalog,packed]=await Promise.all([compressed(manifest.catalog),compressed(manifest.recommendations)]);
     const locations=new Map(catalog.regions.map(r=>[r.code,r]));
     const recommendations=packed.encoding==='catalog-v1'?{...packed.metadata,recommendations:packed.rows.map(([idx,code,...values])=>{
@@ -63,5 +73,5 @@ const DashboardData = (() => {
       }
     };
   }
-  return {open,compressed,metrics};
+  return {open,compressed,metrics,chooseSnapshot};
 })();

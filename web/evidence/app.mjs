@@ -18,6 +18,9 @@ function display(q){
  line(intro,c.model_policy_eligible?'기존 모델 정책 집합에 포함 · 실제 예측 존재/주소 연결 완료와는 별개':'기존 모델 정책에서 제외 · 원천 이력은 유지','badge');
  if(b){line(intro,`원래 전체 순위 #${b.research_rank} / 예산 내 #${b.budget_rank} · 당시 180일 대표가격 ${money(b.entry_reference_oku)}`);line(intro,`연구 신호 ${Number(b.predicted_relative_change_pct).toFixed(2)}% · 24개월 상대상승 연구점수이며 확률·실현수익률이 아닙니다.`);line(intro,`후보 origin ${b.forecast_origin} / 피처 cutoff ${b.feature_cutoff} / 생성 ${b.forecast_created_at_utc}`,'muted');}
  line(intro,'표시 가격은 저장 거래에서 계산한 값입니다. 현재 매물호가·현재 모델 추정가격·실거주 적합성을 뜻하지 않습니다.','hint');
+ const address=CandidateLinks.normalize({region:q.navigation_region,district_name:c.district,dong:c.dong,complex:c.name,parcel:c.parcel,area:c.area});
+ const go=el('a',CandidateLinks.exact(address)?'이 평형의 최근 신고 실거래':'시군구를 선택해 최근 신고 조회');
+ go.href=CandidateLinks.href('trades',address,{floor:q.request_echo.floor});intro.append(go);
  const history=card('거래 이력 · 원천 연결과 관측 없음 구분');
  line(history,'정적 요약: 2026-04-10 ~ 2026-10-06의 동일 면적·동일 층 집계입니다. 개별 거래행·임의 기준일 조회는 이 화면에 포함되지 않습니다.','hint');
  line(history,`이 면적의 원천 행 ${n(s.raw_rows)} · 취소 표시 ${n(s.cancelled_marked_rows)} · 비취소 스냅샷 행 ${n(s.noncancelled_snapshot_rows)}`);
@@ -48,7 +51,8 @@ const flow=createFlow(async(s,signal)=>api('/api/context',{...s,floor:s.floor===
 });
 const invalidate=()=>flow.invalidate(selection());
 function resetArea(){areaToken++;activeArea?.abort();ui.area.replaceChildren(new Option('정확 면적을 선택하세요',''));ui.area.disabled=true;ui.query.disabled=true;ui.floor.value='';invalidate();}
-function currentHash(){return '#'+new URLSearchParams({...filters(),offset:String(offset),key:ui.area.value||'',floor:ui.floor.value,date:ui.date.value,scenario:ui.scenario.value}).toString();}
+let back=null;
+function currentHash(){return '#'+new URLSearchParams({...filters(),...(back?{return:back}:{}),offset:String(offset),key:ui.area.value||'',floor:ui.floor.value,date:ui.date.value,scenario:ui.scenario.value}).toString();}
 function push(){const hash=currentHash();if(location.hash!==hash)history.pushState(null,'',hash);}
 async function loadList({pushURL=false,keepOffset=false}={}){
  const token=++listToken;activeList?.abort();activeList=new AbortController();if(!keepOffset)offset=0;resetArea();ui.complex.replaceChildren(new Option('단지를 선택하세요',''));ui.complex.disabled=true;$('filter-error').hidden=true;$('prev').disabled=$('next').disabled=true;
@@ -68,8 +72,24 @@ $('filters').addEventListener('submit',e=>{e.preventDefault();navigationToken++;
 for(const f of [ui.search,$('min-price'),$('max-price')])f.addEventListener('input',()=>{navigationToken++;listToken++;activeList?.abort();resetArea();ui.complex.disabled=true;$('prev').disabled=$('next').disabled=true;$('search-count').textContent='조건 변경 · 목록 조회를 눌러 적용하세요.';});
 $('prev').addEventListener('click',()=>{navigationToken++;offset=Math.max(0,offset-30);loadList({pushURL:true,keepOffset:true});});$('next').addEventListener('click',()=>{navigationToken++;if(nextOffset!==null){offset=nextOffset;loadList({pushURL:true,keepOffset:true});}});
 ui.query.addEventListener('click',()=>{navigationToken++;if(!validateSelection(selection()))push();flow.request();});
-async function restore(){const token=++navigationToken,p=new URLSearchParams(location.hash.slice(1));for(const name of ['region','scope'])$(name).value=p.get(name)||'all';ui.search.value=p.get('q')||'';$('min-price').value=p.get('min')||'';$('max-price').value=p.get('max')||'';offset=/^\d+$/.test(p.get('offset')||'')?Number(p.get('offset')):0;const key=p.get('key');const data=await loadList({keepOffset:true});if(token!==navigationToken||!data||!key)return;
- try{const selected=await api('/api/lookup',{key});if(token!==navigationToken)return;const r=selected.row;if(![...ui.complex.options].some(o=>o.value===r.cid)){ui.complex.append(new Option(`${r.name} · ${r.district} ${r.dong} · 이력에서 복원`,r.cid));ui.complex.disabled=false;}ui.complex.value=r.cid;await loadAreas();if(token!==navigationToken)return;if(![...ui.area.options].some(o=>o.value===key))throw Error('저장된 선택이 현재 필터에 포함되지 않습니다.');ui.area.value=key;ui.query.disabled=false;ui.floor.value=p.get('floor')||'';ui.date.value=p.get('date')||'2026-10-06';ui.scenario.value=p.get('scenario')||'baseline';invalidate();flow.request();}catch(e){if(token!==navigationToken)return;resetArea();ui.error.hidden=false;ui.error.textContent=e.message;}}
+async function restore(){const token=++navigationToken,p=new URLSearchParams(location.hash.slice(1));for(const name of ['region','scope'])$(name).value=p.get(name)||'all';ui.search.value=p.get('q')||'';$('min-price').value=p.get('min')||'';$('max-price').value=p.get('max')||'';offset=/^\d+$/.test(p.get('offset')||'')?Number(p.get('offset')):0;back=CandidateLinks.safeReturn(p.get('return'))?p.get('return'):null;CandidateLinks.setReturn($('return-selection'),back);
+ const linked=['complex','parcel','area','district','district_name','scopeOnly'].some(k=>p.has(k));
+ const unit=CandidateLinks.normalize(Object.fromEntries(p));
+ let key=p.get('key');
+ if(linked && !ui.search.value) ui.search.value=(unit.district_name+' '+unit.dong).trim();
+ const data=await loadList({keepOffset:true});if(token!==navigationToken||!data)return;
+ if(linked){
+   if(p.has('scopeOnly') || !CandidateLinks.exact(unit) || !unit.district){
+     ui.error.hidden=false;ui.error.textContent='주소와 면적을 확정하지 못했습니다. 시군구·법정동으로 검색한 뒤 단지와 면적을 선택하세요.';return;
+   }
+   key=await CandidateLinks.areaKey(unit);if(token!==navigationToken)return;
+ }
+ if(!key)return;
+ try{const selected=await api('/api/lookup',{key,region:linked?unit.region:'all'});if(token!==navigationToken)return;const r=selected.row;
+ if(linked && (r.region!==unit.region || CandidateLinks.clean(r.dong)!==unit.dong || CandidateLinks.clean(r.name)!==unit.complex ||
+     CandidateLinks.parcel(r.parcel)!==unit.parcel || CandidateLinks.area(r.area)!==unit.area ||
+     (unit.district_name && CandidateLinks.clean(r.district)!==unit.district_name))) throw Error('같은 주소와 면적의 저장 근거를 확인하지 못했습니다.');
+ if(![...ui.complex.options].some(o=>o.value===r.cid)){ui.complex.append(new Option(`${r.name} · ${r.district} ${r.dong} · 이력에서 복원`,r.cid));ui.complex.disabled=false;}ui.complex.value=r.cid;await loadAreas();if(token!==navigationToken)return;if(![...ui.area.options].some(o=>o.value===key))throw Error('저장된 선택이 현재 필터에 포함되지 않습니다.');ui.area.value=key;ui.query.disabled=false;ui.floor.value=p.get('floor')||'';ui.date.value=p.get('date')||'2026-10-06';ui.scenario.value=p.get('scenario')||'baseline';invalidate();flow.request();}catch(e){if(token!==navigationToken)return;resetArea();ui.error.hidden=false;ui.error.textContent=e.message;}}
 window.addEventListener('popstate',restore);
 function renderResearch(payload){
  const root=$('research'),r=payload.research;if(!r){root.textContent=payload.message||'검증된 연구 자료 수신 대기';return;}root.replaceChildren();

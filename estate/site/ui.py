@@ -12,7 +12,8 @@ UI_FILES = ['index.html', 'model.html', 'quantile-validation.html', 'potential-v
             'model.js', '404.html', 'vendor/leaflet.css', 'vendor/leaflet.js', 'vendor/LICENSE.txt',
             'evidence/index.html', 'evidence/app.mjs', 'evidence/static-api.mjs',
             'evidence/flow.mjs', 'evidence/style.css',
-            'trades/index.html', 'trades/app.js', 'trades/trades.css']
+            'trades/index.html', 'trades/app.js', 'trades/trades.css', 'candidate-links.js',
+            'data/november-evaluation.json']
 
 
 def copy_ui(output, source=Path('web')):
@@ -57,5 +58,9 @@ def copy_ui(output, source=Path('web')):
         version = hashlib.sha256((trades / name).read_bytes()).hexdigest()[:16]
         html = html.replace('"./' + name + '"', '"./' + name + '?v=' + version + '"')
     (trades / 'index.html').write_text(html, encoding='utf-8', newline='\n')
+    links_version = hashlib.sha256((output / 'candidate-links.js').read_bytes()).hexdigest()[:16]
+    for page in (evidence / 'index.html', trades / 'index.html'):
+        html = page.read_text(encoding='utf-8').replace('"../candidate-links.js"', f'"../candidate-links.js?v={links_version}"')
+        page.write_text(html, encoding='utf-8', newline='\n')
     (output / '.nojekyll').touch()
     return {name: hashlib.sha256((output / name).read_bytes()).hexdigest() for name in UI_FILES}

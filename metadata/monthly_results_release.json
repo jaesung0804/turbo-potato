@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "release_tag": "estate-model-results-20261130-v1",
+  "published_as_of": "2026-11-30",
+  "origin": "2026-12-01",
+  "catalog_sha256": "98b8683856145a0d70bdd3310bbcc20c4e8ea9ac7b0c993d433e83826849664b",
+  "base_source_sha256": "836e73065290f67defc8bc0edd55427a37be378e69ab32cbe1458612e8048e20",
+  "price": {
+    "name": "price-overlay.json.gz",
+    "bytes": 2877856,
+    "sha256": "aafe069a1f5949b4ef710b6f29a1ffc62b8e12d5de9dc95db1d6efe11395a84c"
+  },
+  "rank": {
+    "name": "potential-december.json.gz",
+    "bytes": 503621,
+    "sha256": "6d4db7bc5b719bd6bbb877de1c98aebd7802f3c97823ecd793a033e693ff5bd9",
+    "model_sha256": {
+      "historical_policy": "188c44163f34b35d5c8e6c11ff79f1ec466672d57de1d30fab0c16c957e3a8e0",
+      "uniform61": "9577962e4ce749107d4c6cdd0422d724136d63b8dd92c9f7cde610f6bc4f3b56"
+    }
+  }
+}

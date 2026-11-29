@@ -164,7 +164,8 @@ a { text-decoration-thickness: 1px; }
 .result-pagination button, .result-pagination input { font-size: 10px; min-height: 30px; padding: 4px 6px; }
 .result-pagination input { width: 46px; }
 .result-pagination label { font-size: 10px; }
-.selected-region { background: var(--panel); border: 1px solid var(--focus); padding: 20px; border-radius: 14px; scroll-margin-top: 20px; }
+.selected-region { grid-template-columns: minmax(0, 1fr); min-width: 0; background: var(--panel); border: 1px solid var(--focus); padding: 20px; border-radius: 14px; scroll-margin-top: 20px; }
+.selected-region > * { min-width: 0; }
 .selected-region .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .selected-region .metric-grid > .score-note { grid-column: 1 / -1; }
 .detail-close { justify-self: start; font-size: 11px; min-height: 32px; padding: 5px 10px; color: var(--focus); }

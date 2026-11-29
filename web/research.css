@@ -14,3 +14,27 @@
 .checkpoint-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 18px}.checkpoint-grid article{background:#fff;border:1px solid #d8dee8;border-radius:8px;padding:22px}.checkpoint-grid span{font-size:13px;color:#52647a}.checkpoint-grid strong{display:block;font-size:26px;letter-spacing:-.6px;margin:7px 0}.checkpoint-grid p{font-size:13px;color:#52647a;margin:0}.report-caption{font-size:13px;color:#52647a}.research-main>#release-note{margin:8px 0 32px}.review-comparison{margin:0 0 44px}.review-comparison .simulation-table{margin:18px 0}.review-comparison th{width:auto}.comparison-decision{padding:16px 20px;background:#e8eff7;border-left:3px solid #46607a;border-radius:3px}.paired-detail{border-top:1px solid #d8dee8;border-bottom:1px solid #d8dee8;padding:16px 0;margin:20px 0}.paired-detail summary{font-weight:650;cursor:pointer}.paired-detail p{font-size:14px;color:#49586b;margin:16px 0}.paired-detail table{min-width:710px}.review-source{font-size:14px}.next-actions li{padding:12px 0 12px 8px}.next-actions b{display:block}.next-actions span{display:block;font-size:14px;color:#52647a;margin-top:4px}.research-main [hidden]{display:none!important}
 @media(max-width:720px){.checkpoint-grid{grid-template-columns:1fr;gap:10px}.checkpoint-grid article{padding:17px 20px;display:grid;grid-template-columns:1fr auto;gap:5px 12px}.checkpoint-grid strong{font-size:21px;margin:0;grid-column:2;grid-row:1}.checkpoint-grid p{grid-column:1/-1}.research-heading{margin-bottom:24px}.review-comparison .simulation-table th,.review-comparison .simulation-table td{padding:13px}.paired-detail table{min-width:660px}}
 @media(max-width:720px){.research-main{padding:30px 18px}.decision-note{grid-template-columns:1fr;gap:16px;padding:22px 20px;margin-bottom:32px}.team-reports{grid-template-columns:1fr}.team-reports article{padding:21px}.research-heading h1{letter-spacing:-1px}.research-page .concept-nav{padding:16px 18px 0}.research-page .concept-nav>div{gap:2px}.research-page .concept-nav>div>a{padding:8px 9px;font-size:12px}.simulation-table th,.simulation-table td{padding:14px 16px}}
+#november-accuracy { margin: 0 0 42px; padding: 24px 28px; background: var(--panel, white); border: 1px solid var(--line, #d8dee8); border-radius: 14px; scroll-margin-top: 16px; }
+#november-accuracy .nov-date { color: var(--focus, #365775); margin: 0 0 6px; font-size: .86rem; font-weight: 650; }
+#november-accuracy h2 { font-size: clamp(23px, 3.6vw, 34px); line-height: 1.32; letter-spacing: -.035em; margin: 0 0 14px; }
+#november-accuracy h3 { font-size: 1.2rem; margin: 26px 0 8px; line-height: 1.5; }
+#november-accuracy p { max-width: 84ch; overflow-wrap: anywhere; line-height: 1.8; }
+#november-accuracy strong, #november-accuracy th { color: var(--ink, #17202a); }
+#november-accuracy .nov-table { margin: 12px 0 16px; }
+#november-accuracy table { border-collapse: collapse; width: 100%; max-width: 850px; min-width: 0; font-size: .91rem; line-height: 1.45; color: var(--ink, #17202a); font-variant-numeric: tabular-nums; }
+#november-accuracy caption { text-align: left; padding: 0 0 6px; font-weight: 600; }
+#november-accuracy th, #november-accuracy td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line, #d8dee8); vertical-align: middle; }
+#november-accuracy th:first-child { text-align: left; }
+#november-accuracy thead { background: var(--soft, #eef2f6); }
+#november-accuracy details { border-top: 1px solid var(--line, #d8dee8); padding: 9px 0; }
+#november-accuracy summary { cursor: pointer; font-weight: 650; }
+#november-accuracy summary:focus-visible { outline: 3px solid var(--focus, #1d4ed8); outline-offset: 2px; }
+#november-accuracy details[open] summary { margin-bottom: 12px; }
+#november-accuracy .nov-source { margin: 16px 0 0; }
+@media(max-width:600px) {
+  #november-accuracy { padding: 15px 10px; }
+  #november-accuracy h2 { font-size: 23px; }
+  #november-accuracy th, #november-accuracy td { padding: 7px 3px; }
+  #november-accuracy table { font-size: .8rem; }
+  #november-accuracy thead th { word-break: keep-all; }
+}

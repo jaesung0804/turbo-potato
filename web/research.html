@@ -13,8 +13,39 @@
     <p class="eyebrow">PROJECT CHECKPOINT · 2026.09.18 점검</p>
     <h1>지금 쓰는 모델과,<br>다음 개선 과제</h1>
     <p>현재가 비교는 운영 중이고, 상승 잠재력은 검증 중입니다. 공개 자료의 기준일, 기존 실험의 성과와 한계, 이어서 할 일을 한곳에서 확인합니다.</p>
-    <nav class="research-sections" aria-label="연구 보고 목차"><a href="static-location.html#walk-review">문래 도보·지형 비교</a><a href="#decision">대표 판단</a><a href="#comparison">모델 비교</a><a href="#teams">팀별 보고</a><a href="#next">다음 작업</a></nav>
+    <nav class="research-sections" aria-label="연구 보고 목차"><a href="#november-accuracy">11월 예측 검증</a><a href="static-location.html#walk-review">문래 도보·지형 비교</a><a href="#decision">대표 판단</a><a href="#comparison">모델 비교</a><a href="#teams">팀별 보고</a><a href="#next">다음 작업</a></nav>
   </header>
+  <section id="november-accuracy" aria-labelledby="nov-accuracy-title">
+    <header><p class="nov-date">2026년 11월 30일 · 잠정 집계</p>
+    <h2 id="nov-accuracy-title">11월에 실제로 거래된 가격과 얼마나 차이 났을까?</h2>
+    <p>월초 예측과 주소·전용면적·층이 일치한 <strong>4,431건의 평균절대오차는 3,280만원</strong>이었습니다. 같은 거래에서 과거 거래 중앙값의 오차는 7,609만원, 지역 추세까지 반영했을 때는 6,843만원이었습니다.</p></header>
+    <h3>예측과 대조할 수 있었던 거래</h3>
+    <p>10월 28일 00:40(한국시간)에 11월 1일 기준 예측 152,935개를 고정했습니다. 11월 30일 00:52에 받은 11월 계약 11,185건에서 해제 표시 172건과 직거래 411건을 제외했습니다. 가장 늦은 계약일은 11월 27일입니다. 추가 신고와 해제로 집계가 바뀔 수 있습니다.</p>
+    <div class="nov-table"><table><caption>지역별 거래와 월초 예측 매칭</caption><thead><tr><th scope="col">지역</th><th scope="col">적격 거래</th><th scope="col">일치 거래</th><th scope="col">일치율</th></tr></thead><tbody><tr><th scope="row">전체</th><td>10,602</td><td>4,431</td><td>41.8%</td></tr><tr><th scope="row">서울</th><td>1,810</td><td>752</td><td>41.5%</td></tr><tr><th scope="row">경기</th><td>7,383</td><td>3,679</td><td>49.8%</td></tr><tr><th scope="row">인천</th><td>1,409</td><td>0</td><td>0.0%</td></tr></tbody></table></div>
+    <p>인천은 이 월초 예측에 포함되지 않았습니다. 서울·경기에서도 4,274건은 해당 층의 예측이 없었습니다. 예측이 없는 거래는 지역별 적격 건수에 포함했고, 해당 거래의 모델 오차와 예측가격대는 계산할 수 없습니다.</p>
+    <h3>지역·가격대별 오차</h3>
+    <div class="nov-table"><table><caption>같은 거래에서 비교한 평균절대오차 · 만원</caption><thead><tr><th scope="col">구분</th><th scope="col">공통 거래</th><th scope="col">모델</th><th scope="col">거래 중앙값</th><th scope="col">추세 반영</th></tr></thead><tbody><tr><th scope="row">전체</th><td>4,431</td><td>3,280</td><td>7,609</td><td>6,843</td></tr><tr><th scope="row">서울</th><td>752</td><td>5,780</td><td>10,456</td><td>9,610</td></tr><tr><th scope="row">경기</th><td>3,679</td><td>2,769</td><td>7,027</td><td>6,278</td></tr><tr><th scope="row">서울 6~9억</th><td>217</td><td>3,696</td><td>9,266</td><td>7,929</td></tr><tr><th scope="row">서울 9~12억</th><td>147</td><td>6,012</td><td>13,695</td><td>10,881</td></tr></tbody></table></div>
+    <p>가격대는 거래 전에 고정한 모델 예측가로 정했습니다. 6~9억은 6억원 이상 9억원 미만, 9~12억은 9억원 이상 12억원 미만입니다. 서울 9~12억원의 결과는 147건에 기반합니다.</p>
+    <p>전체 일치 거래의 예측값은 실제보다 평균 241만원 낮았습니다. 절대오차의 90백분위는 7,479만원, 95백분위는 10,453만원이었습니다. 모델의 80% 예상 구간 안에 실제 가격이 들어온 비율은 79.9%였습니다. 실제 가격이 상한을 넘은 비율은 15.6%, 하한보다 낮은 비율은 4.5%였습니다. 구간 폭의 평균은 11,251만원, 중앙값은 8,678만원입니다.</p>
+    <details><summary>거래가 드문 단지와 이전 지역 추세별 결과</summary>
+    <p>최근 거래 수는 기준일 전 90일간 같은 단지·면적에서 관측한 건수입니다. 구의 ㎡당 거래가격 중앙값을 연속된 두 90일 기간에서 비교해, 3%를 초과해 오르면 상승, 3%를 초과해 내리면 하락, 그 사이는 보합으로 분류했습니다. 거래된 주택 구성도 이 지표에 영향을 줍니다.</p>
+    <div class="nov-table"><table><caption>거래 이력과 이전 구 시세에 따른 오차</caption><thead><tr><th scope="col">구분</th><th scope="col">일치 거래</th><th scope="col">평균절대오차<br>(만원)</th><th scope="col">구간 포함률</th></tr></thead><tbody><tr><th scope="row">최근 거래 0건</th><td>344</td><td>5,766</td><td>73.0%</td></tr><tr><th scope="row">최근 거래 1~2건</th><td>1,015</td><td>3,686</td><td>78.5%</td></tr><tr><th scope="row">최근 거래 3건 이상</th><td>3,072</td><td>2,867</td><td>81.1%</td></tr><tr><th scope="row">이전 구 가격 하락</th><td>896</td><td>2,620</td><td>80.1%</td></tr><tr><th scope="row">이전 구 가격 보합</th><td>1,197</td><td>3,012</td><td>81.0%</td></tr><tr><th scope="row">이전 구 가격 상승</th><td>2,338</td><td>3,670</td><td>79.2%</td></tr></tbody></table></div>
+    <p>최근 거래가 없던 344건 중 실제 가격이 구간 상한을 넘은 비율은 23.5%였습니다.</p></details>
+    <details><summary>비교 기준과 신고 시차를 바꾸었을 때</summary>
+    <p>같은 단지·정확 면적에서 층 차이가 2 이내인 과거 365일 거래의 중앙값을 구했습니다. 추세 반영값은 여기에 해당 구의 직전 두 90일간 ㎡당 중위가격 비율을 곱했습니다. 세 방법이 모두 값을 낸 거래끼리 비교했습니다.</p>
+    <div class="nov-table"><table><caption>계약일 지연 가정별 공통 거래 오차 · 만원</caption><thead><tr><th scope="col">구분</th><th scope="col">공통 거래</th><th scope="col">모델</th><th scope="col">거래 중앙값</th><th scope="col">추세 반영</th></tr></thead><tbody><tr><th scope="row">30일</th><td>4,430</td><td>3,279</td><td>7,580</td><td>6,891</td></tr><tr><th scope="row">31일</th><td>4,431</td><td>3,280</td><td>7,609</td><td>6,843</td></tr><tr><th scope="row">45일</th><td>4,422</td><td>3,283</td><td>7,882</td><td>6,941</td></tr></tbody></table></div>
+    <p>주평가의 기준일은 11월 1일에서 31일 전인 10월 1일입니다. 위 표는 <strong>비교 기준선</strong>에 쓸 수 있는 거래를 30·45일 전까지로 바꾼 결과입니다. 모델 예측은 고정돼 있고 공통 거래 수가 달라집니다. 11월 1일 전에 보존한 원천에서 계산했으며 행별 최초 공개일은 확인할 수 없습니다.</p></details>
+    <h3>11월 23일 홈페이지 공개 가격의 후속 거래</h3>
+    <p>11월 23일에 공개 상태가 확인된 단지별 대표층 예측도 따로 대조했습니다. 그날을 제외한 11월 24~27일 적격 거래 594건 중 34건(5.7%)이 정확 면적·대표층까지 일치했습니다. 530건은 단지·면적이 확인됐지만 거래층이 달랐습니다.</p>
+    <div class="nov-table"><table><caption>11월 23일 공개 대표층 가격과 후속 거래</caption><thead><tr><th scope="col">지역</th><th scope="col">일치 / 적격</th><th scope="col">공통 거래</th><th scope="col">공통 모델 오차<br>(만원)</th></tr></thead><tbody><tr><th scope="row">전체</th><td>34 / 594</td><td>33</td><td>1,954</td></tr><tr><th scope="row">서울</th><td>2 / 47</td><td>2</td><td>7,316</td></tr><tr><th scope="row">경기</th><td>28 / 461</td><td>27</td><td>1,561</td></tr><tr><th scope="row">인천</th><td>4 / 86</td><td>4</td><td>1,923</td></tr></tbody></table></div>
+    <p>공통 33건의 평균절대오차는 공개 모델 1,954만원, 거래 중앙값 4,612만원, 추세 반영 4,042만원이었습니다. 예측과 일치한 34건 중 26건이 예상 구간에 들었습니다. 인천 4건의 평균절대오차는 모델 1,923만원, 거래 중앙값 1,838만원입니다. 서울 2건과 인천 4건으로 지역 성능을 일반화하기 어렵습니다. 이 기간은 월초 평가와 겹칩니다.</p>
+    <h3>서울 6~9억원대의 여름과 11월 거래가격</h3>
+    <p>여기서 가격대는 <strong>1~4월 계약분의 거래가격 중앙값</strong>으로 정했습니다. 당시 6~9억원이던 동일 단지·정확 면적·층 5,874개 그룹 중 여름(6~8월)에 거래가 잡힌 그룹은 774개였습니다. 이 중 11월에도 거래된 28개 그룹(3.6%)의 여름 대비 가격 변동률 중앙값은 <strong>+6.23%</strong>였습니다. 두 시기에 거래된 아파트가 같은 호인지는 확인할 수 없습니다.</p>
+    <p>서울 전체 중개 거래의 중위가격은 여름 9.50억원(13,943건)에서 11월 잠정 9.40억원(1,810건)으로 변했습니다. 같은 기간 전용 60㎡ 이하 거래 비중은 42.8%에서 46.9%로 올랐습니다. 1~5층, 6~10층처럼 층을 묶고 진입 가격대부터 다시 정한 보조 비교에서는 153개 그룹의 변동률 중앙값이 +6.32%였습니다. 소수의 반복 거래에서 나온 상승률을 서울 전체의 가격 변화나 특정 매물의 내재가치·호가 적정성으로 해석하기 어렵습니다.</p>
+    <p>한국부동산원 서울 아파트 매매가격지수는 2026년 9월 대비 10월 <strong>+0.54%</strong>(11월 16일 발표), 11월 17~23일은 전주 대비 <strong>+0.01%</strong>(11월 26일 발표)였습니다. 조사 표본과 비교 기간이 위 거래 집계와 다릅니다. <a href="https://www.reb.or.kr/reb/na/ntt/selectNttInfo.do?mi=9565&amp;nttSn=118245">월간 조사</a> · <a href="https://www.reb.or.kr/r-one/portal/bbs/pres/downloadAttachFile.do?bbsCd=PRES&amp;seq=4011&amp;fileSeq=5058">주간 조사 자료</a></p>
+    <p class="nov-source"><a href="data/november-evaluation.json">11월 검증·시장 집계 내려받기 (JSON)</a></p>
+  </section>
+
   <p><a href="trades/">최근 신고 실거래 조회 →</a> · 아래 연구 결과의 거래·시설 자료는 각 연구 시점 기준입니다.</p><section class="decision-note" aria-labelledby="evidence-update-title"><div><p class="eyebrow">2026.10.29 데이터 보강 · 연구 비교</p><h2 id="evidence-update-title">전체 후보의 거래·학교·역 근거</h2></div><div><p>예산 필터 전 57,444개 면적 그룹을 연결했습니다. 학교 39,827개, 역 참고거리 39,724개이며 주소 미확인 17,617개와 좌표 충돌 103개를 유지합니다.</p><p>거래 계약일 최대 2026-10-06의 저장 원천이며 완전 수집을 뜻하지 않습니다. 역·학교는 참고 직선거리로, 보행거리·배정학교가 아닙니다.</p><p>지역 통합 10회·이력 4특징 6회 연구 비교는 재사용 개발·진단 결과입니다. 운영 모델·순위는 그대로이며 후보 P10/P90는 없습니다.</p><a href="evidence/">전체 근거 조회와 16회 연구 비교 →</a></div></section>
   <section class="checkpoint-grid" aria-label="현재 공개 자료 상태">
     <article><span>거래자료 기준일</span><strong id="snapshot-date">확인 중</strong><p id="snapshot-age">공개 배포본을 조회합니다</p></article>

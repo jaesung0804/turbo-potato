@@ -868,6 +868,12 @@ function renderSelectedRegion(groups = groupedBuildings()) {
   if (group && selected) {
     const { region, building } = selected;
     const selectedRate = buildingYoyRate(selected);
+    const address=CandidateLinks.fromHome(region,building);
+    const back=new URL(window.location.href);
+    back.searchParams.set('search',building.key);
+    back.searchParams.set('district',region.gu_code);
+    const trades=CandidateLinks.href('trades',address,{back:back.href});
+    const evidence=CandidateLinks.href('evidence',address,{back:back.href});
     state.selectedTypeId = typeId(region, building);
     document.getElementById("selected-region").innerHTML = `
       <button type="button" class="detail-close" data-close-detail>← 단지 목록으로</button>
@@ -895,6 +901,7 @@ function renderSelectedRegion(groups = groupedBuildings()) {
           </div>
         </div>
       </div>
+      <p class="score-note"><a href="${escapeHtml(trades)}">${CandidateLinks.exact(address)?'이 평형의 최근 신고 실거래':'시군구를 선택해 최근 실거래 조회'}</a> · <a href="${escapeHtml(evidence)}">거래·입지 근거</a></p>
       ${askingPricePanel(selected)}
       <div class="metric-grid compact-detail">
         ${metricCard("해당 연도 평균 거래가", building.metrics.price_billion.avg, "price_billion")}
@@ -1586,6 +1593,15 @@ async function init() {
  document.getElementById("year-select").innerHTML='<option value="all">전체연도</option>'+summary.years.map(y=>`<option value="${y}">${y}</option>`).join("");document.getElementById("year-select").value=state.year;
  document.getElementById('metric-select').value=state.metric;
  populateSidoSelect();populateGuSelect();populateDongSelect();populateGrowthPeriodSelect();populateSubwayLineSelect();FilterSelect.init();wireEvents();wireResultEvents();EstateExport.wire();refresh();
+ const params=new URLSearchParams(window.location.search);
+ CandidateLinks.setReturn(document.getElementById('return-selection'),params.get('return'));
+ if(deepSearch && params.has('district')){
+   const exact=typeItems().filter(item=>item.region.gu_code===params.get('district') && item.building.key===deepSearch);
+   if(exact.length===1){
+     const item=exact[0];state.selectedGroupId=groupId(item.region,item.building);state.selectedTypeId=typeId(item.region,item.building);
+     renderSelectedRegion();document.getElementById('selected-region').scrollIntoView({block:'start'});
+   }else document.getElementById('linked-home-state').textContent='이 주소와 정확한 면적의 모델 자료를 확인하지 못했습니다. 원래 후보로 돌아가 최근 실거래를 확인할 수 있습니다.';
+ }
  document.getElementById('analysis-panel').addEventListener('toggle',()=>renderAnalysis().catch(e=>{document.getElementById('growth-summary').textContent=e.message;}));
  try {
   if(!map)throw Error("지도 로드 실패");const data=await DashboardData.compressed(store.manifest.map);
@@ -1630,7 +1646,7 @@ function renderMapLabels() {
 }
 
 
-function renderDataStatus(){const m=state.dataStore.manifest,c=m.coverage[state.year];EstateReleaseStatus.render(m);document.getElementById("data-status").textContent=`자료 ${m.generated_at} · 모델 ${m.model.model_month} · ${m.model.nowcast?.release_note??'월별 가격 비교'} · ${c.available_types.toLocaleString("ko-KR")}개 평형 전체 조회`;document.getElementById("coverage-note").textContent=c.complete?"모든 집계 거래가 단지·평형 목록에 보존돼 있습니다. 페이지 수와 관계없이 전체를 검색·다운로드합니다.":`기존 저장본에서 개별 목록 ${c.unrepresented_trades.toLocaleString("ko-KR")}건이 누락돼 있습니다. 전체 복구와 구분해 표시합니다.`;}
+function renderDataStatus(){const m=state.dataStore.manifest,c=m.coverage[state.year];EstateReleaseStatus.render(m);document.getElementById("data-status").textContent=`거래 통계 ${m.generated_at} · 월별 가격 모델 ${m.model.nowcast?.month??m.model.model_month} · ${m.model.nowcast?.release_note??'월별 가격 비교'} · ${c.available_types.toLocaleString("ko-KR")}개 평형 전체 조회`;document.getElementById("coverage-note").textContent=c.complete?"모든 집계 거래가 단지·평형 목록에 보존돼 있습니다. 페이지 수와 관계없이 전체를 검색·다운로드합니다.":`기존 저장본에서 개별 목록 ${c.unrepresented_trades.toLocaleString("ko-KR")}건이 누락돼 있습니다. 전체 복구와 구분해 표시합니다.`;}
 async function changeYear(year){const id=(state.yearRequest??0)+1;state.yearRequest=id;state.loading=true;document.querySelector(".detail-pane").setAttribute("aria-busy","true");try{if(!await state.dataStore.loadPeriod(year))return;state.year=year;document.getElementById('workspace-alert').hidden=true;state.selectedGroupId=null;state.selectedTypeId=null;state.loading=false;populateSubwayLineSelect();refresh();}catch(e){if(id===state.yearRequest){document.getElementById("year-select").value=state.year;showWorkspaceError(`불러오기 실패: ${e.message}. 이전 결과를 유지합니다.`);}}finally{if(id===state.yearRequest){state.loading=false;document.querySelector(".detail-pane").setAttribute("aria-busy","false");}}}
 function exportResults(){const rows=typeItems().map(({region:r,building:b})=>{const m=aiRecommendationForItem({region:r,building:b}),c=valuationComparison(m),v=currentValuation(m),recent=m?.recent_price_comparison;return [state.year,r.sido_name,r.gu_name,r.dong_name,b.building_name,b.area_type,b.key,b.count,b.metrics.price_billion.avg,b.metrics.price_billion.median,b.metrics.price_per_pyeong.median,b.households,b.built_year,c?.score,v?.price_billion,c?.comparison_price_billion,c?.discount_pct,c?.valuation_month,c?.comparison_period,v?.recent_trade_count,c?.score_version,recent?.window_start,recent?.window_end,recent?.data_through,recent?.trade_count,v?.recent_history_start,v?.feature_cutoff,v?.last_trade_age_days,c?.evidence_level,v?.floor,v?.floor_basis,b.households_verified?'공식 주소 대조 완료':'기존 자료·범위 미검증',b.official_complex_id,b.household_observed_at,v?.model_version,v?.release_version,v?.confidence?.grade,v?.confidence?.lower_price_billion,v?.confidence?.upper_price_billion,v?.confidence?.historical_grade_coverage_pct,v?.confidence?.version];});ResultPages.downloadCsv(`apartment-valuation-${state.year}.csv`,["실거래 집계 연도","시도","시군구","읍면동","단지","평형","식별키","연간 거래수","연간 평균 거래가(억)","연간 중앙 거래가(억)","중앙 평단가(만원)","표시 세대수","준공연도","가격 비교점수","현재 50점 기준가(억)","점수에 사용한 최근90일 중앙가(억)","기준가보다 낮은 비율(%)","기준가 산출 월","비교 실거래 기간","기준가 입력 최근 이력 거래수","점수 버전","비교90일 시작일(포함)","비교90일 종료일(포함)","비교 자료 마감일","비교90일 거래수","기준가 입력 최근 이력 시작일","기준가 입력 마감일","마지막 입력거래 경과일(기준월초)","최근 근거 구분","기준가 대표층","대표층 기준","세대수 출처 상태","공식 단지 ID","세대수 관측일","적용 가격 모델","가격 모델 배포 버전","가격 추정 신뢰도","목표80% 참고가격 하단(억)","목표80% 참고가격 상단(억)","2026년 해당등급 실제 포함률(%)","신뢰도 버전"],rows);}
 function renderPage(id){if(id==="ai-list")renderAiRecommendations();else if(id==="growth-ranking-list")renderGrowthRankings();else if(id==="ai-score-ranking-list")renderAiScoreRankings();else renderAssetLists();}

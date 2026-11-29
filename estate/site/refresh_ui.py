@@ -14,6 +14,7 @@ from urllib.request import Request, urlopen
 from estate.site.ui import copy_ui
 from estate.research.reporting.model_review import publish_review
 from estate.site.status import attach_release_status
+from estate.site.monthly_results import previous_assets
 
 MAX_RELEASE_BYTES = 64 * 1024 * 1024
 MAX_FILE_BYTES = 16 * 1024 * 1024
@@ -51,6 +52,7 @@ def refresh(base, output, code_commit, source=Path('web'), reader=None):
     assets = [manifest[k] for k in ['catalog', 'history', 'recommendations', 'map']]
     assets += list(manifest['periods'].values())
     assets += [manifest[k] for k in ['potential', 'transaction_valuation'] if manifest.get(k)]
+    assets += previous_assets(manifest)
     expected = {}
     for item in assets:
         path = safe_data_path(item['url'])

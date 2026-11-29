@@ -14,7 +14,7 @@
     && new Date(s).toISOString().slice(0,10) === s;
   const element = (tag, value) => { const node=document.createElement(tag); node.textContent=value; return node; };
   const stateNames = {complete:'수집 성공', partial:'부분 수집', unavailable:'수집 미확인'};
-  let manifest, pending, shown = [], displayed = 0;
+  let manifest, pending, shown = [], displayed = 0, unit=null, back=null;
   const setState = msg => { byId('state').textContent=msg; };
   function clearRows() {
     pending?.abort(); pending=null; shown=[]; displayed=0;
@@ -110,7 +110,15 @@
       ];
       for (const [label,value] of columns) {
         const td=element('td',value); td.dataset.label=label;
-        if (label==='단지') td.append(element('small',t.dong+(t.parcel?' '+t.parcel:'')));
+        if (label==='단지') {
+          td.append(element('small',t.dong+(t.parcel?' '+t.parcel:'')));
+          const {r,d}=selected(), target=CandidateLinks.normalize({region:r.id,district:d.id,district_name:d.label,dong:t.dong,complex:t.complex,parcel:t.parcel,area:t.area_m2});
+          if(CandidateLinks.exact(target)) {
+            const link=element('a',t.floor===null?'이 평형의 기존 근거 · 층 미확인':'이 평형·층의 기존 근거');
+            link.href=CandidateLinks.href('evidence',target,{floor:t.floor});
+            const small=document.createElement('small');small.append(link);td.append(small);
+          }
+        }
         if (label==='건수' && t.cancelled_count>0) td.className='cancelled';
         tr.append(td);
       }
@@ -123,10 +131,20 @@
   function saveLocation() {
     const u=new URL(location.href);u.search='';
     for(const [k,v] of [['region',region.value],['district',district.value],['month',month.value],['q',query.value.trim()]]) if(v) u.searchParams.set(k,v);
+    if(unit) {
+      for(const [k,v] of Object.entries(unit)) if(v) u.searchParams.set(k,v);
+      if(byId('unit-floor').value.trim()) u.searchParams.set('floor',byId('unit-floor').value.trim());
+    }
+    if(back) u.searchParams.set('return',back);
     if (u.href!==location.href) history.pushState(null,'',u);
   }
   async function lookup(save) {
     clearRows(); const {r,d}=selected(); if (!r || !d) return;
+    const floor=unit ? byId('unit-floor').value.trim() : '';
+    if(floor && !/^-?\d{1,8}$/.test(floor)) {
+      byId('unit-floor').setAttribute('aria-invalid','true'); setState('층은 부호를 포함한 정수로 입력하세요.'); return;
+    }
+    byId('unit-floor').removeAttribute('aria-invalid');
     if(save) saveLocation();
     const controller=new AbortController();pending=controller;
     const term=query.value.trim().normalize('NFKC').toLocaleLowerCase('ko-KR');
@@ -135,7 +153,12 @@
       const records=[];
       for (const meta of d.shards) {
         const rows=await loadShard(meta,r,d,controller.signal);
-        for(const t of rows) if ([t.complex,t.dong].some(v=>v.normalize('NFKC').toLocaleLowerCase('ko-KR').includes(term))) records.push(t);
+        for(const t of rows) {
+          const match=unit ? CandidateLinks.clean(t.dong)===unit.dong && CandidateLinks.clean(t.complex)===unit.complex &&
+            CandidateLinks.parcel(t.parcel)===unit.parcel && CandidateLinks.area(t.area_m2)===unit.area && (!floor || t.floor===Number(floor)) :
+            [t.complex,t.dong].some(v=>v.normalize('NFKC').toLocaleLowerCase('ko-KR').includes(term));
+          if(match) records.push(t);
+        }
       }
       if(controller!==pending) return;
       shown=records.sort((a,b)=>(b.latest_contract_date || '').localeCompare(a.latest_contract_date || ''));
@@ -145,11 +168,29 @@
       if(controller===pending) failure('선택한 시군구의 거래자료를 확인하지 못했습니다. 다시 확인해 주세요.');
     }
   }
+  function clearUnit() {
+    unit=null;byId('unit-filter').hidden=true;byId('unit-floor').value='';byId('unit-floor').removeAttribute('aria-invalid');
+    query.disabled=false;
+  }
   function restore() {
     clearRows(); const params=new URLSearchParams(location.search);
+    clearUnit();back=CandidateLinks.safeReturn(params.get('return')) ? params.get('return') : null;
+    CandidateLinks.setReturn(byId('return-selection'),back);
     region.value=params.get('region')||'';populateDistricts();district.value=params.get('district')||'';
     month.value=params.get('month')||'';query.value=(params.get('q')||'').slice(0,80);
     showMonth();
+    if(['complex','dong','parcel','area','scopeOnly','floor','district_name'].some(k=>params.has(k))) {
+      const v=CandidateLinks.normalize(Object.fromEntries(params)), r=manifest.regions.find(item=>item.id===region.value);
+      const matches=(r?.districts || []).filter(d=>(!v.district || String(d.id)===v.district) &&
+        (!v.district_name || CandidateLinks.clean(d.label)===v.district_name));
+      if(params.has('scopeOnly') || (params.has('district') && !v.district) || !CandidateLinks.exact(v) || matches.length!==1) {
+        district.value=''; byId('search').disabled=true;
+        setState('주소와 정확한 면적을 연결할 수 없습니다. 시도·시군구를 직접 선택해 조회하세요.');return;
+      }
+      district.value=matches[0].id;unit={...v,district:district.value};query.value='';query.disabled=true;
+      byId('unit-filter').hidden=false;byId('unit-floor').value=params.get('floor')||'';
+      byId('unit-name').textContent=matches[0].label+' '+v.dong+' '+v.parcel+' '+v.complex+' · 전용 '+v.area+'㎡';
+    }
     byId('search').disabled=!district.value;
     if(district.value) lookup(false); else if(!region.value) setState('시도와 시군구를 선택해 주세요.');
   }
@@ -175,8 +216,10 @@
       failure('공개 거래자료 목록을 불러오지 못했습니다. 다시 확인해 주세요.');
     }
   }
-  region.addEventListener('change',()=>{clearRows();populateDistricts();});
-  district.addEventListener('change',()=>{clearRows();byId('search').disabled=!district.value;});
+  byId('clear-unit').addEventListener('click',()=>{clearRows();clearUnit();saveLocation();query.focus();setState('선택한 시군구에서 단지명이나 법정동을 검색하세요.');});
+  byId('unit-floor').addEventListener('input',clearRows);
+  region.addEventListener('change',()=>{clearRows();clearUnit();populateDistricts();});
+  district.addEventListener('change',()=>{clearRows();clearUnit();byId('search').disabled=!district.value;});
   month.addEventListener('change',()=>{showMonth();const u=new URL(location.href);
     if(month.value) u.searchParams.set('month',month.value);else u.searchParams.delete('month');
     if(u.href!==location.href) history.pushState(null,'',u);

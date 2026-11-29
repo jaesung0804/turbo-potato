@@ -65,6 +65,7 @@ jobs:
           node tests/test_model_guide.cjs
           node tests/test_potential_ui.cjs
           node tests/test_research_ui.cjs
+          node tests/test_candidate_links.cjs
       - name: Validate manual publication scope
         if: github.event_name == 'workflow_dispatch' && inputs.ui_only == true && inputs.refresh == true
         run: |
@@ -216,6 +217,10 @@ jobs:
         run: python -m estate.site.candidate_evidence
       - name: Attach verified public 180-day transaction summaries
         run: python -m estate.site.trade_release install
+      - name: Apply verified monthly results and check the native dashboard
+        run: |
+          python -m estate.site.monthly_results
+          node tests/check_bundle.cjs .work/site
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload complete static release

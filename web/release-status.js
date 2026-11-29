@@ -24,10 +24,37 @@ const EstateReleaseStatus = (() => {
     };
   }
   function render(manifest, id='release-status') {
+    const edition = document.getElementById('model-edition');
+    const update = manifest.monthly_results;
+    if (edition && update) {
+      const price = edition.dataset.result === 'price';
+      const active = price ? update.price_applied : update.rank_applied;
+      edition.hidden = !active;
+      if (active) {
+        const previous = manifest.selected_model_edition === 'previous';
+        const text = edition.querySelector('span');
+        text.textContent = previous ? '이전 공개 결과를 보고 있습니다.' :
+          (price ? '가격 모델' : '상승 잠재력 연구 순위') + ' · ' + update.origin +
+          ' 기준 · ' + update.published_as_of + ' 사전 산출 · 거래 입력 ' + update.feature_cutoff + '까지' +
+          (price ? ' · 가격 산출 ' + manifest.model.nowcast.available_types.toLocaleString('ko-KR') +
+                   '/' + manifest.model.nowcast.total_types.toLocaleString('ko-KR') + '개 평형' :
+                   ' · 이 순위의 24개월 성과는 미관측');
+        const link = edition.querySelector('a');
+        link.textContent = previous ? '갱신 결과 보기' : '이전 공개 결과 보기';
+        function refreshLink() {
+          const target = new URL(location.href);
+          if (previous) target.searchParams.delete('modelEdition');
+          else target.searchParams.set('modelEdition', 'previous');
+          link.href = target.pathname + target.search + target.hash;
+        }
+        link.onfocus = link.onpointerenter = link.onclick = refreshLink;
+        refreshLink();
+      }
+    }
     const node=document.getElementById(id);
     if (!node) return;
     const result=describe(manifest);
-    node.textContent='모델 비교 화면 · '+result.text;
+    node.textContent='과거 거래 통계 · '+result.text;
     node.classList.toggle('refresh-paused',result.warning);
   }
   return {describe, render, koreanDate};
