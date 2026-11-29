@@ -41,6 +41,8 @@ jobs:
         run: node tests/check_bundle.cjs .work/site
       - name: Attach checksum-pinned public candidate evidence
         run: python -m estate.site.candidate_evidence
+      - name: Attach verified public 180-day transaction summaries
+        run: python -m estate.site.trade_release install
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

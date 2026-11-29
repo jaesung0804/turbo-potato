@@ -38,9 +38,13 @@ def verify(base, expected_sha, expected_manifest):
         if len(body) != asset['bytes'] or hashlib.sha256(body).hexdigest() != asset['sha256']:
             raise ValueError('Public data checksum mismatch: '+asset['url'])
         json.loads(gzip.decompress(body))
+    supplemental_files = 0
+    if manifest.get('recent_trades'):
+        from estate.site.trade_release import verify_public
+        supplemental_files = verify_public(base, manifest['recent_trades'])
     print(json.dumps({'verified_commit': expected_sha, 'release_id': manifest['release_id'], 'data_through': manifest['generated_at'],
           'model_month': manifest['model']['model_month'], 'coverage': manifest['coverage'],
-          'verified_files': 1+len(assets)+len(manifest['ui_assets'])}, ensure_ascii=False))
+          'verified_files': 1+len(assets)+len(manifest['ui_assets'])+supplemental_files}, ensure_ascii=False))
     return manifest
 
 

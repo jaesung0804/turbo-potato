@@ -11,7 +11,8 @@ UI_FILES = ['index.html', 'model.html', 'quantile-validation.html', 'potential-v
             'xlsx-export.js', 'estate-export.js', 'downloads/estate-excel-helper.zip',
             'model.js', '404.html', 'vendor/leaflet.css', 'vendor/leaflet.js', 'vendor/LICENSE.txt',
             'evidence/index.html', 'evidence/app.mjs', 'evidence/static-api.mjs',
-            'evidence/flow.mjs', 'evidence/style.css']
+            'evidence/flow.mjs', 'evidence/style.css',
+            'trades/index.html', 'trades/app.js', 'trades/trades.css']
 
 
 def copy_ui(output, source=Path('web')):
@@ -50,5 +51,11 @@ def copy_ui(output, source=Path('web')):
         version = hashlib.sha256((evidence / name).read_bytes()).hexdigest()[:16]
         html = html.replace('"./' + name + '"', '"./' + name + '?v=' + version + '"')
     (evidence / 'index.html').write_text(html, encoding='utf-8', newline='\n')
+    trades = output / 'trades'
+    html = (trades / 'index.html').read_text(encoding='utf-8')
+    for name in ('app.js', 'trades.css'):
+        version = hashlib.sha256((trades / name).read_bytes()).hexdigest()[:16]
+        html = html.replace('"./' + name + '"', '"./' + name + '?v=' + version + '"')
+    (trades / 'index.html').write_text(html, encoding='utf-8', newline='\n')
     (output / '.nojekyll').touch()
     return {name: hashlib.sha256((output / name).read_bytes()).hexdigest() for name in UI_FILES}

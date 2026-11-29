@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "release_tag": "estate-trades-20261130-v1",
+  "asset_name": "trades-20261130.zip",
+  "kind": "district_180_day_grouped_display",
+  "snapshot_id": "molit-20261130-7ebbdfe05e7c",
+  "archive_bytes": 1800421,
+  "archive_sha256": "2aac7796e3618e826d9eb39fd6745b2afecdb39a64c93ddd3d19d5b0c8fd5fcf",
+  "manifest_sha256": "2858fc7833aa802ffdafd2578613b1993033c392bda46621ae145286341438cb",
+  "file_count": 116
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>최근 신고 실거래 요약 · 수도권 아파트 리서치</title>
+  <link rel="icon" href="data:,"><link rel="stylesheet" href="./trades.css">
+</head>
+<body>
+  <a class="skip" href="#main">본문 바로가기</a>
+  <nav aria-label="주요 메뉴"><a href="../index.html">실거래 비교</a><a href="./" aria-current="page">최근 신고 실거래</a><a href="../potential.html">상승 잠재력</a><a href="../evidence/">전체 후보 근거</a></nav>
+  <main id="main">
+    <header><h1>최근 신고 실거래 요약</h1><p id="period">공개된 거래자료의 기간을 확인하고 있습니다.</p><p id="comparison"></p></header>
+    <section aria-labelledby="scope"><h2 id="scope">지역별 신고 현황</h2>
+      <label for="month">집계할 계약월</label><select id="month" disabled><option value="">전체 기간</option></select>
+      <div id="monthly" role="status"></div><div id="coverage"></div><p class="note" id="provisional"></p></section>
+    <section aria-labelledby="lookup"><h2 id="lookup">단지·면적·층별 최근 180일</h2><p id="detail-period"></p>
+      <form id="filters"><div><label for="region">시도</label><select id="region" disabled><option value="">시도 선택</option></select></div>
+        <div><label for="district">시군구</label><select id="district" disabled><option value="">시군구 선택</option></select></div>
+        <div><label for="query">단지명·법정동</label><input id="query" type="search" maxlength="80" placeholder="선택한 시군구 내에서 검색"></div>
+        <button id="search" disabled>조회</button></form>
+      <p id="state" role="status" aria-live="polite"></p><p id="error" role="alert" hidden></p>
+      <button id="retry" type="button" hidden>다시 확인</button>
+      <div id="results" hidden><table><caption>단지·정확 면적·층 요약 · 최근 비취소 계약일순</caption>
+        <thead><tr><th scope="col">최근 계약일</th><th scope="col">단지·주소</th><th scope="col">전용면적·층</th><th scope="col">비취소 가격 범위</th><th scope="col">관측 건수</th></tr></thead>
+        <tbody id="trade-rows"></tbody></table><button id="more" type="button" hidden>다음 50건 보기</button></div>
+    </section>
+    <aside><h2>모델·과거 이력의 기준일</h2><p><a href="../index.html">모델 가격 비교</a>와 <a href="../potential.html">상승 잠재력 순위</a>는 각 화면의 기존 예측 기준일을 따릅니다. <a href="../evidence/">후보 근거</a>의 층별 거래 이력은 2026년 10월 6일까지의 180일 요약입니다.</p></aside>
+  </main>
+  <script src="./app.js" defer></script>
+</body></html>

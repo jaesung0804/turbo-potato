@@ -27,8 +27,29 @@ const EstateReleaseStatus = (() => {
     const node=document.getElementById(id);
     if (!node) return;
     const result=describe(manifest);
-    node.textContent=result.text;
+    node.textContent='모델 비교 화면 · '+result.text;
     node.classList.toggle('refresh-paused',result.warning);
   }
   return {describe, render, koreanDate};
 })();
+
+// Keep the frozen dashboard and the separately dated official trade summary legible at the entry point.
+async function renderLatestTradesSummary() {
+  const node = document.getElementById('latest-trades-summary');
+  if (!node) return;
+  try {
+    const response = await fetch('data/trades/manifest.json', {cache:'no-cache'});
+    if (!response.ok) throw new Error('public snapshot unavailable');
+    const m = await response.json();
+    const comparison = m.published_year_comparison;
+    if (m.schema_version !== 1 || m.detail_kind !== 'complex_exact_area_floor_aggregate' ||
+        !m.period || !/^\d{4}-\d{2}-\d{2}$/.test(m.max_contract_date) ||
+        !comparison || !Number.isSafeInteger(comparison.new_count)) throw new Error('public summary unavailable');
+    node.textContent = ' · 최신 계약일 ' + m.max_contract_date + ' · ' + m.period.start.slice(0,4) +
+      '년 신고 ' + comparison.new_count.toLocaleString('ko-KR') + '건(취소 표시 포함) · ' +
+      m.provisional_month + ' 계약 잠정';
+  } catch {
+    node.textContent = ' · 최근 신고 자료의 기준일과 건수를 확인하지 못했습니다.';
+  }
+}
+if (typeof document !== 'undefined' && document.getElementById('latest-trades-summary')) renderLatestTradesSummary();
