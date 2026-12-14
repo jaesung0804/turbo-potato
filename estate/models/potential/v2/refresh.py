@@ -86,15 +86,6 @@ def read_state(state):
     return m
 
 
-def next_scheduled_at(now=None):
-    now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
-    scheduled = now.replace(day=10, hour=5, minute=0, second=0, microsecond=0)
-    if scheduled <= now:
-        year, month = (scheduled.year + 1, 1) if scheduled.month == 12 else (scheduled.year, scheduled.month + 1)
-        scheduled = scheduled.replace(year=year, month=month)
-    return scheduled.isoformat()
-
-
 def restore(state, output=Path('metadata/potential_candidates.json.gz'), status_output=None):
     """Validate every saved object before replacing the public research payload."""
     state, output = Path(state), Path(output)
@@ -109,8 +100,8 @@ def restore(state, output=Path('metadata/potential_candidates.json.gz'), status_
               'cohort_size': payload['cohort_size'], 'archive_created_at': payload['created_at'],
               'archive_preserved_at': meta['archived_at'], 'public_sha256': sha(body),
               'manifest_sha256': sha((state / STATE_NAME).read_bytes()),
-              'cadence': 'monthly', 'scheduled_day': 10, 'scheduled_time_utc': '05:00',
-              'next_scheduled_at': next_scheduled_at(), 'last_attempt': m.get('last_attempt'),
+              'cadence': 'manual', 'scheduled_day': None, 'scheduled_time_utc': None,
+              'next_scheduled_at': None, 'last_attempt': m.get('last_attempt'),
               'model_status': 'research_candidate', 'scope': payload['scope']}
     if status_output is not None:
         write_json(status_output, status, indent=2)

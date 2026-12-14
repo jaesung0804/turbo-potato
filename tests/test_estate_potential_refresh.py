@@ -10,7 +10,7 @@ import pytest
 from estate.core.io import write_json
 from estate.models.potential.v2.publish import public_payload
 from estate.models.potential.v2.refresh import (
-    STATE_NAME, archive_snapshot, bootstrap, month_origin, next_scheduled_at,
+    STATE_NAME, archive_snapshot, bootstrap, month_origin,
     read_json, read_state, refresh, restore, restore_history, sha, verify_current,
 )
 
@@ -50,8 +50,6 @@ def test_month_uses_korean_calendar_and_rejects_backdating():
         month_origin(now, '2026-09-01')
     with pytest.raises(ValueError, match='timezone'):
         month_origin(datetime(2026, 10, 1))
-    assert next_scheduled_at(now) == '2026-10-10T05:00:00+00:00'
-    assert next_scheduled_at(datetime(2026, 12, 10, 5, tzinfo=timezone.utc)) == '2027-01-10T05:00:00+00:00'
 
 
 def test_baseline_is_byte_preserved_and_same_month_skips_all_research(saved):
@@ -158,13 +156,13 @@ def test_validation_source_mismatch_cannot_change_latest(saved, tmp_path):
     assert (saved / STATE_NAME).read_bytes() == before
 
 
-def test_restore_preserves_prediction_bytes_and_emits_separate_schedule(saved, tmp_path):
+def test_restore_preserves_prediction_bytes_and_reports_manual_only(saved, tmp_path):
     output, status_path = tmp_path / 'public.gz', tmp_path / 'status.json'
     status = restore(saved, output, status_path)
     assert output.read_bytes() == (saved / 'snapshots/2026-09/public.json.gz').read_bytes()
     assert read_json(status_path) == status
-    assert status['cadence'] == 'monthly'
-    assert status['scheduled_day'] == 10 and status['scheduled_time_utc'] == '05:00'
+    assert status['cadence'] == 'manual'
+    assert status['scheduled_day'] is status['scheduled_time_utc'] is status['next_scheduled_at'] is None
     assert status['archived_origin'] == '2026-09-01'
     assert status['manifest_sha256'] == sha((saved / STATE_NAME).read_bytes())
 
@@ -223,3 +221,12 @@ def test_training_fingerprint_mismatch_does_not_advance_latest(saved, tmp_path):
         archive_snapshot(saved, snap, report, public, training, artifacts=artifacts)
     assert (saved / STATE_NAME).read_bytes() == before
     assert not (saved / 'snapshots/2026-10').exists()
+
+
+def test_collection_and_publication_require_manual_dispatch():
+    for name in ('pages', 'refresh-estate-potential', 'estate-collect', 'deploy-local-release'):
+        workflow = (ROOT / '.github/workflows' / (name + '.yml')).read_text('utf-8')
+        triggers = workflow.split('\non:\n', 1)[1].split('\npermissions:', 1)[0]
+        assert '  workflow_dispatch:' in triggers
+        assert not any('  ' + trigger + ':' in triggers for trigger in
+                       ('schedule', 'workflow_run', 'push', 'repository_dispatch'))
