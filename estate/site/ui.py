@@ -45,13 +45,19 @@ def copy_ui(output, source=Path('web')):
                 for filename in HELPER_FILES:
                     path = Path('excel_helper') / filename
                     info = zipfile.ZipInfo(path.name, date_time=(2026, 10, 8, 0, 0, 0))
+                    info.create_system = 3  # Stable ZIP header on Linux and Windows.
                     info.compress_type = zipfile.ZIP_DEFLATED
                     body = path.read_bytes()
                     if path.name == "fill_workbook.py":
                         body = compatible_helper(body)
+                    if path.suffix == '.txt':
+                        body = body.replace(b'\r\n', b'\n')
                     if path.suffix in {'.cmd', '.bas'}:
                         body = body.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
                     archive.writestr(info, body)
+        elif name.endswith('.mjs'):
+            # Hash module imports consistently on Windows and the Linux Pages runner.
+            (output/name).write_bytes((source/name).read_bytes().replace(b'\r\n', b'\n'))
         else:
             shutil.copy2(source / name, output / name)
     for page in ['index.html', 'model.html', 'potential.html', 'research.html', 'static-location.html',

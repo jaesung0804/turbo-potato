@@ -80,3 +80,45 @@ main .snapshot-audit section {margin-top:28px;scroll-margin-top:30px}
  .dashboard-page [data-market-panel] [data-group-id] small{line-height:1.6}
 }
 [data-market-panel][hidden] {display:none!important}
+
+/* Dates stay visible, while sample provenance expands independently of filters. */
+.dashboard-workspace .price-calendar {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;
+  gap:2px 12px;padding:10px 15px;margin:0 0 16px;border:1px solid var(--line);
+  border-radius:12px;background:var(--panel);color:var(--muted);font-size:13px;line-height:1.6;
+}
+.price-calendar p {margin:0}
+.price-calendar a,.price-calendar summary {color:var(--focus);font-weight:600;text-underline-offset:3px;}
+.price-calendar #release-status {font-weight:600;color:var(--ink)}
+.price-calendar #release-status.refresh-paused {color:#a56a16}
+.price-calendar #model-edition {grid-area:2/1/3/-1}
+.price-calendar #model-edition a {margin-left:10px}
+.price-calendar .price-tracking-link {grid-area:1/2/2/3}
+.price-calendar details {grid-column:1/-1;background:none;border:0;padding:0;margin:0;}
+.price-calendar details>summary {display:list-item;padding:1px 0;margin:0;cursor:pointer;font-size:inherit}
+.price-calendar details p {margin:6px 0;font-size:13px;}
+@media(max-width:760px){
+  .dashboard-page .dashboard-workspace {padding:10px 14px 32px}
+  .dashboard-page .workspace-heading {margin-bottom:9px}
+  .dashboard-page .workspace-heading>div:first-child, .dashboard-workspace .results-heading h2 {
+    position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;
+  }
+  .dashboard-page .workspace-tools {margin-top:0}
+  .dashboard-page .workspace-tools input {font-size:16px}
+  .dashboard-workspace .price-calendar {font-size:12px;gap:2px 4px;padding:9px 11px 6px;margin-bottom:10px}
+  .price-calendar #release-status {grid-column:1/-1}
+  .price-calendar .price-tracking-link {grid-area:3/2/4/3;align-self:start;padding:4px 0}
+  .price-calendar #model-edition {display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 4px}
+  .price-calendar #model-edition[hidden] {display:none}
+  .price-calendar #model-edition a {margin-left:0}
+  .price-calendar details {grid-area:3/1/4/-1;min-width:0}
+  .price-calendar details>summary {padding:4px 0;max-width:calc(100% - 110px)}
+  .dashboard-workspace .filter-workspace,.dashboard-workspace .mobile-view-switch {margin-bottom:9px}
+  .dashboard-workspace .filter-workspace .location-filters>summary {padding:10px 13px}
+  .dashboard-workspace .filter-toolbar {padding:7px 10px}
+  .dashboard-workspace .detail-pane {gap:6px}
+  .dashboard-workspace .results-heading {padding-top:0}
+  .dashboard-workspace .results-heading .stats-grid {margin:0}
+  .dashboard-workspace .results-disclaimer {background:none;border:0;padding:0;color:var(--muted);font-size:12px;line-height:1.5}
+  .dashboard-workspace .result-pagination {margin:5px 0 9px}
+}
