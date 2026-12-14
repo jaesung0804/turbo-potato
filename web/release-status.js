@@ -41,15 +41,19 @@ const EstateReleaseStatus = (() => {
                    ' · 이 순위의 24개월 성과는 미관측');
         if(update.manual_snapshot){
           const v=manifest.model.nowcast,cmp=manifest.model.recent_price_comparison;
-          if(price)text.textContent=previous?
-            '이전 가격 · 월초 12월 1일 기준 · 비교 거래 11월 27일까지 · 과거 통계 10월 6일까지':
-            '가격 기준 '+update.origin+' · 입력 '+update.feature_cutoff+'까지 · 비교 '+cmp.window_start+' ~ '+cmp.window_end+
-            ' · 월초 고정 '+v.vintages.published_month_start.toLocaleString('ko-KR')+'개, 12월 14일 추가 '+v.vintages.mid_month_extension.toLocaleString('ko-KR')+'개';
+          if(price){
+            const md=x=>String(x).slice(5).replace('-','.');
+            text.textContent='가격 '+md(update.origin)+' · 입력 '+md(update.feature_cutoff)+' · 비교 '+md(cmp.window_start)+'~'+md(cmp.window_end);
+            const detail=document.getElementById('price-release-details');
+            if(detail)detail.textContent=previous?
+              '직전 가격은 12월 1일 월초 기준입니다. 입력 마감은 10월 31일, 비교 거래 마감은 11월 27일, 통계 마감은 10월 6일입니다.':
+              '기준가는 '+update.origin+', 입력 마감은 '+update.feature_cutoff+'입니다. 월초 가격 '+v.vintages.published_month_start.toLocaleString('ko-KR')+'개를 유지하고 12월 14일에 '+v.vintages.mid_month_extension.toLocaleString('ko-KR')+'개를 추가로 계산했습니다.';
+          }
           else text.textContent=previous?'이전 상승잠재력 · 10월 1일 판단 · 입력 8월 31일까지':
             '12월 1일 판단 · 입력 10월 31일까지 · 11월 30일 산출 · 18~24개월 결과 관측 전';
         }
         const link = edition.querySelector('a');
-        link.textContent = previous ? '갱신 결과 보기' : '이전 공개 결과 보기';
+        link.textContent = previous ? '최신 공개본' : '직전 공개본';
         function refreshLink() {
           const target = new URL(location.href);
           if (previous) target.searchParams.delete('modelEdition');
@@ -64,6 +68,10 @@ const EstateReleaseStatus = (() => {
     if (!node) return;
     const result=describe(manifest);
     node.textContent=(manifest.selected_model_edition==='previous'?'이전 통계 · ':'실거래 통계 · ')+result.text;
+    if(update?.manual_snapshot && edition?.dataset.result==='price' && !result.warning){
+      const previous=manifest.selected_model_edition==='previous';
+      node.textContent=(previous?'직전 통계 ':'거래 통계 ')+result.through+' · 수집 '+result.collected+' (한국)';
+    }
     node.classList.toggle('refresh-paused',result.warning);
   }
   return {describe, render, koreanDate};

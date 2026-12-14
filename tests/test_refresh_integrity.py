@@ -101,9 +101,12 @@ def test_distributed_helper_preserves_the_new_sheet_and_has_exact_file_allowlist
     ui.copy_ui(tmp_path/"site", source=origin)
     with ZipFile(tmp_path/"site/downloads/estate-excel-helper.zip") as z:
         assert set(z.namelist()) == set(ui.HELPER_FILES)
+        assert all(x.create_system == 3 for x in z.infolist())
+        assert b'\r\n' not in z.read('requirements.txt')
         content = z.read("fill_workbook.py").decode("utf8")
         assert "전용별 호가" in content and "wb.worksheets[:2]" in content
         compile(content, "fill_workbook.py", "exec")
+    assert all(b'\r\n' not in p.read_bytes() for p in (tmp_path/"site/evidence").glob("*.mjs"))
     with pytest.raises(ValueError):
         ui.compatible_helper(b"unsupported sheet contract")
 

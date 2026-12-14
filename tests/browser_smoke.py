@@ -29,6 +29,14 @@ def check(url, chrome=None):
                 assert page.locator('.ai-row').first.bounding_box()['y'] < height, 'Mobile results are buried below controls'
             assert page.evaluate("(()=>{let r=[...document.querySelectorAll('.ai-row')].map(e=>e.getBoundingClientRect());return r.every((x,i)=>x.height>80&&(!i||x.top>=r[i-1].bottom))})()"), 'Cards overlap'
             page.screenshot(path=f'.work/ui-final-{width}.png')
+        dates = page.locator('.price-calendar')
+        assert dates.locator('#release-status').is_visible()
+        assert dates.locator('#model-edition').is_visible()
+        assert dates.locator('.price-tracking-link').is_visible()
+        dates.locator('details > summary').click()
+        assert dates.locator('#latest-trades-summary').is_visible()
+        assert dates.locator('#price-release-details').inner_text()
+        dates.locator('details > summary').click()
         page.set_viewport_size({'width': 1440, 'height': 1000})
         first = page.locator('.ai-row').first.inner_text()
         page.locator('#ai-list-pages button').last.click()
@@ -45,18 +53,26 @@ def check(url, chrome=None):
         assert page.locator('#selected-region').is_visible()
         assert any('history' in r for r in requests)
         page.locator('#clear-filter').click()
-        page.locator('#advanced-filters summary').click()
+        page.locator('#advanced-filters > summary').click()
         assert page.locator('#advanced-filters').get_attribute('open') is not None
         with page.expect_download() as download:
             page.locator('#export-results').click()
         assert download.value.suggested_filename.endswith('.csv')
-        page.locator('#analysis-panel summary').click()
+        page.locator('#analysis-panel > summary').click()
         page.wait_for_timeout(1500)
         assert page.locator('#growth-summary').inner_text()
         page.goto(url.rstrip('/') + '/model.html', wait_until='networkidle')
+        archive = page.locator('#annual-archive')
+        if archive.count() and archive.get_attribute('open') is None:
+            archive.locator(':scope > summary').click()
         page.wait_for_selector('#validation-rows tr')
         assert page.locator('#importance-rows tr').count() == 6
-        assert page.locator('#quality-rows tr').count() == 9
+        # The number of reported months advances with each manual data release.
+        response = page.request.get(url.rstrip('/') + '/data/dashboard_manifest.json')
+        assert response.ok
+        months = response.json()['data_quality']['monthly']
+        expected = sum(m.startswith('2026') for m in months)
+        assert expected > 0 and page.locator('#quality-rows tr').count() == expected
         assert not errors, errors
         browser.close()
         print(json.dumps({'browser_errors': errors, 'refresh_ms': samples, 'viewports': 5, 'paging_search_details_guide': 'passed'}))
