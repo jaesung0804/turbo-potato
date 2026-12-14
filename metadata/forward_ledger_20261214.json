@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "origin": "2026-12-01",
+  "feature_cutoff": "2026-10-31",
+  "observed_at": "2026-12-14T14:35:44.959615+00:00",
+  "sealed_at_kst": "2026-12-14T23:47:19+09:00",
+  "evaluate_from": "2026-12-15",
+  "evaluate_through": "2026-12-31",
+  "forecast_kind": "partial_month",
+  "source_sha256": "06b95be1c02855e48cc4bab006dcaeeb4eb5f02254a0a8a030cb89845ccf89cf",
+  "model_sha256": "1eefac2f334a5b162c217ca6f15ea87411aaf754509931f07ff9a1b26a3359c2",
+  "floor_sha256": "3fb4364f9848a9d15863add2b6571a01351ac15d3e515744b390cbc87a08f351",
+  "floor_bytes": 5806532,
+  "floor_keys": 415371,
+  "observed_floor_keys": 415454,
+  "representatives": 55444,
+  "parquet_sha256": "7e6da0fe9acd499f18c1faf41c1e1385c77940f45463bf16ff09000ea451be69",
+  "representative_sha256": "e550a3d92b76596498aa0c5bd4f62b1a59e8d91b75325103d2490ac700e6df95",
+  "regions": {
+    "11": {
+      "floors": 126660,
+      "types": 23955,
+      "districts": 25
+    },
+    "28": {
+      "floors": 55318,
+      "types": 7037,
+      "districts": 10
+    },
+    "41": {
+      "floors": 233393,
+      "types": 24452,
+      "districts": 47
+    }
+  },
+  "generator_sha256": "665e81878ae37068ed39f891046b0afe6a861b5fc6b082b4caa09f5cc1ab5cb3",
+  "fields": [
+    "gu",
+    "key",
+    "floor",
+    "p10",
+    "p50",
+    "p90",
+    "n90"
+  ],
+  "money_unit": "만원",
+  "status": "partial_month_forward_only",
+  "coverage_note": "Address resolved, floor observed on same exact exclusive area through 2026-10-31. Empty or unconfirmed parcels excluded. Count after the actual seal only.",
+  "release_tag": "estate-quantiles-20261214-v1",
+  "asset_name": "floor-prices.json.gz"
+}

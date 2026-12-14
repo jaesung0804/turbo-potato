@@ -159,3 +159,22 @@ def test_source_parcel_qualifiers_match_api_representation(parcel, main, sub, ex
     assert reason is None and (row['MNO'], row['SNO']) == expected
     raw['본번'] = '0888'
     assert refresh.normalize_export_row(raw, info, 1, refresh.AddressRegistry())[1] == 'lot_source_disagrees'
+
+
+@pytest.mark.parametrize('parcel,main,sub,accepted', [
+    ('BL-3-1','0003','0001',True), ('BL-7','0007','0000',True),
+    ('BL-3-1','0003','0002',False), ('BL-7','0004','0000',False)
+])
+def test_labelled_blocks_are_distinct_from_numeric_lots(parcel, main, sub, accepted):
+    raw = dict.fromkeys(FIELDS, '')
+    raw.update(시군구='서울특별시 종로구 시험동', 번지=parcel, 본번=main, 부번=sub,
+               단지명='예시', 계약년월='202612', 계약일='11', 거래유형='중개거래', 층='2')
+    raw['전용면적(㎡)'] = '59.9500'
+    raw['거래금액(만원)'] = '30000'
+    info = dict(source_id='snapshot', kind='sale', sido='서울특별시', start='2026-01-01',
+                end='2026-12-14', sha256='0'*64, observed_at='2026-12-14T14:00:00+00:00')
+    row, reason = refresh.normalize_export_row(raw, info, 1, refresh.AddressRegistry())
+    if accepted:
+        assert reason is None and row['MNO'] + '-' + row['SNO'] == parcel
+    else:
+        assert row is None and 'lot_source_disagrees' in reason

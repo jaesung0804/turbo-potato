@@ -1,21 +1,22 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>문래 도보·지형 비교 · 수도권 아파트 리서치</title><link rel="icon" href="data:,"><link rel="stylesheet" href="static-location.css"></head>
+<title>문래 도보·지형 비교 · 수도권 아파트 리서치</title><link rel="icon" href="data:,"><link rel="stylesheet" href="static-location.css"><link rel="stylesheet" href="navigation.css"/>
+</head>
 <body><a class="skip" href="#static-main">본문 바로가기</a>
-<nav class="static-nav" aria-label="주요 메뉴"><a href="index.html">수도권 아파트 리서치</a><div><a href="index.html">실거래 비교</a><a href="research.html">리서치</a></div></nav>
+<nav data-site-page="static-location.html" aria-label="주요 메뉴" class="concept-nav"><a class="brand-link" href="index.html" aria-label="수도권 아파트 리서치 홈"><span class="brand-symbol" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 28 28" fill="none"><path d="M5 23V11l9-6 9 6v12M10 23v-8h8v8M3 23h22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>수도권 아파트 <small>리서치</small></span></a><div><a data-page="index.html" href="index.html">실거래 비교</a><a data-page="trades/" href="trades/">최근 신고 실거래</a><a data-page="potential.html" href="potential.html">상승 잠재력</a><a data-page="evidence/" href="evidence/">전체 후보 근거</a><a data-page="research.html" href="research.html">리서치</a><a data-page="quantile-validation.html" href="quantile-validation.html">가격 검증</a><a data-page="potential-validation.html" href="potential-validation.html">잠재력 검증</a><a data-page="static-location.html" href="static-location.html" aria-current="page">도보 비교</a><a data-page="model.html" href="model.html">이용 가이드</a></div></nav>
 <main id="static-main">
 <section id="walk-review" class="walk-review" aria-labelledby="walk-title">
   <header class="walk-heading"><div><p class="eyebrow">생활 편의 비교 · 문래 14개 단지</p><h1 id="walk-title">한 단지의 생활 동선을 한눈에</h1><p>단지별로 역·초등학교·버스를 모아 보고, 같은 시설끼리 비교하세요.</p></div><span class="walk-review-tag">검토용 · 가격 모델 미반영</span></header>
   <p id="walk-load-status" role="status" class="walk-small">저장된 도보·지형 자료를 읽고 있습니다.</p>
   <div id="walk-body" hidden>
     <div class="walk-summary" aria-label="전체 자료 범위: 14개 단지, 42개 경로">
-      <article><span>저장된 도보 추정</span><strong>31<small> / 42 경로</small></strong></article>
+      <article><span>거리 비교 가능</span><strong>6<small> / 42 경로</small></strong></article>
       <article><span>경로 미연결</span><strong>11<small> / 42 경로</small></strong></article>
-      <article><span>원자료 지형 참고</span><strong>27<small> / 31 추정 경로</small></strong></article>
-      <article><span>원자료 지형 제외</span><strong>4<small> / 31 추정 경로</small></strong></article>
+      <article><span>경로 확인 보류</span><strong>25<small> / 42 경로</small></strong></article>
+      <article><span>검토 단지</span><strong>14<small>개 · 문래</small></strong></article>
     </div>
     <div class="walk-reading"><p><b>대표 지점 기준의 예상 거리·시간</b><br>양 끝을 직선으로 이어 지도 보행 구간에 더했습니다. 실제 출입구·교문까지의 길과 다를 수 있습니다.</p><p><b>높이는 지형 기반 추정</b><br>표고점·등고선으로 계산했습니다. 실측 보행 경사가 아니며 예상 시간에 반영하지 않았습니다.</p></div>
-    <div class="walk-review-notice"><b>추정 비교 6개 · 확인 필요로 비교 보류 25개 · 미연결 11개</b><p>건물 윤곽 통과·차도 접속·큰 직선 연결 비중·우회 의심 경로는 사유를 표시하고 거리 순위에서 분리했습니다. <b>기하상 확인 필요이며 실제 통행 불가 판정은 아닙니다.</b> 기존 값은 진단 상세에 보존합니다.</p><p>미연결 11개 중 5개에도 접속 확인 사유가 있습니다. 위 31개·27개·4개는 원자료 집계이며 비교 가능 개수가 아닙니다. 비교에 남은 추정도 실제 보행 검증 전입니다.</p></div>
+    <div class="walk-review-notice"><b>추정 비교 6개 · 확인 필요로 비교 보류 25개 · 미연결 11개</b><p>건물 윤곽 통과·차도 접속·큰 직선 연결 비중·우회 의심 경로는 사유를 표시하고 거리 순위에서 분리했습니다. <b>기하상 확인 필요이며 실제 통행 불가 판정은 아닙니다.</b> 기존 값은 진단 상세에 보존합니다.</p><p>미연결 11개 중 5개에도 접속 확인 사유가 있습니다. 원자료의 31개 추정 경로에서 27개는 지형을 참고할 수 있고 4개는 지형을 제외했습니다. 비교에 남은 추정도 실제 보행 검증 전입니다.</p></div>
     <div class="walk-common-controls"><label>단지명·주소<input id="walk-query" type="search" placeholder="예: 문래공원한신"></label><button type="button" id="walk-reset">조건 초기화</button></div>
     <div class="walk-view-tabs" role="tablist" aria-label="비교 방식"><button type="button" role="tab" id="walk-tab-complexes" aria-controls="walk-complexes" aria-selected="true">단지별 한눈에</button><button type="button" role="tab" id="walk-tab-destinations" aria-controls="walk-destinations" aria-selected="false" tabindex="-1">목적지별 비교</button></div>
     <section id="walk-complexes" role="tabpanel" aria-labelledby="walk-tab-complexes">

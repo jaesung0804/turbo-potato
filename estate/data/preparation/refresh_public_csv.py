@@ -47,6 +47,12 @@ def normalize_export_row(raw, info, number, registry):
     provisional = (main.isdigit() and sub.isdigit() and int(sub) == 0 and (
         (parcel in {'가-', 'BL-', '지구BL'} and int(main) == 0)
         or (labelled_number and int(main) == int(labelled_number[1]))))
+    # Preserve the published BL prefix, including its optional subdivision.
+    # A labelled lot must never collide with the numeric address of another building.
+    block = re.fullmatch(r'BL-(\d+)(?:-(\d+))?', parcel)
+    if (block and main.isdigit() and sub.isdigit() and int(block[1]) == int(main)
+            and int(block[2] or 0) == int(sub)):
+        provisional = True
     if mountain_matches or provisional:
         record['quality_flags'] = [flag for flag in record['quality_flags'] if flag != 'lot_source_disagrees']
     row, reason = dashboard_row(record)

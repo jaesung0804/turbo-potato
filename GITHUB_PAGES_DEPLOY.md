@@ -35,3 +35,45 @@ API 키는 GitHub Actions 비공개 secret `MOLIT_API_KEY`에서만 읽습니다
 ## 전체 후보 근거 표시 자료
 
 2026-10-29의 동결 표시 자료는 [별도 공개 계약](docs/candidate-evidence.md)에 따라 체크섬 고정 Release 첨부물로 공급합니다. 기존 UI 전용 배포의 예측/순위를 재사용한 뒤 `estate.site.candidate_evidence`가 57,444그룹 조회 자료를 추가합니다. 원천 거래/DB/모델 상태 저장소와 분리되며 수집이나 학습을 시작하지 않습니다.
+
+## 2026년 12월 14일 수도권 수동 공개본
+
+[거래·모델·추적 검증 보고서](reports/estate_capital_refresh_20261214.md)에 모집단과 고정 날짜를 기록했다. 원장과 추적 후보는 최초 고정 파일을 유지한다. 향후 모델이나 후속 관측으로 과거 파일을 덮어쓰지 않는다. 수집·후속 평가는 필요할 때만 직접 실행한다.
+
+### 재현에 필요한 검증 자료
+
+1. 해당 시점의 국토교통부 시도별 아파트 매매 원본과 수집 명세, 검증한 2021~2025년 이력, 직전 운영본의 공개 명세와 데이터 파일을 분리해 보관한다. 최신 조회는 당시 수집본과 다를 수 있다.
+2. `estate.data.preparation.manual_snapshot`에서 월·지역·원본 해시를 대조하고, `estate.site.summary`와 `estate.site.trade_snapshot`에서 연간 통계와 최근 180일 요약을 만든다.
+3. 최초 고정한 `ledger/`와 `current/selection.json`, `calibration-verified/audit.json`은 [층별 명세](metadata/forward_ledger_20261214.json)와 [후보 명세](metadata/followup_20261214.json)에 맞아야 한다. `estate.models.nowcast.valuation`을 사용한 월별 계약 재현은 별도 파일 `replay.json.gz`로 유지한다.
+4. `estate.models.potential.v2.lag_audit`의 시차 비교, `estate.site.local_access`의 공공 시설 대조, `estate.research.price.cancellation_audit`의 두 수집본 해제 비교 결과를 각각 `potential-audit.json`, `access.json.gz`, `cancellations.json`에 둔다. 이들 자료에는 원천별 해시를 남긴다.
+5. 후속 평가를 하려면 새 수집본의 실제 수집일과 계약일 범위가 맞아야 한다. 아래 명령은 고정 후보·원장과 관측 결과만 대조한다. 이전 수집본에서도 같은 예측 기간을 수집했다면 `--previous-source`에 경로를 주어 해제 표시를 추가 대조할 수 있다. 확인일을 앞당기거나 미관측을 0% 적중으로 바꾸지 않는다.
+
+```powershell
+python -m estate.research.price.followup --source "$source" --cohort-path "$work/current/selection.json" --ledger-folder "$work/ledger" --calibration-path "$work/calibration-verified/audit.json" --receipt-path metadata/followup_20261214.json --out "$newReport"
+```
+
+### 배포 방법
+
+12월 14일자 입력 폴더와 승인한 커밋의 깨끗한 파일만 사용한다. 아래 변수에는 검증된 작업 폴더, 빈 출력 폴더, 새 압축 경로와 GitHub에서 병합한 커밋을 지정한다. 기존 사이트를 재배포하려면 이전에 검증한 압축 파일과 해시를 그대로 사용한다.
+
+```powershell
+python -m estate.site.manual_release --folder "$work" --site "$site" --sha "$commit"
+node tests/check_bundle.cjs "$site"
+python -m estate.site.local_release pack --site "$site" --output "$archive" --sha "$commit"
+Get-FileHash -LiteralPath "$archive" -Algorithm SHA256
+```
+
+검증한 `site.zip` 한 개만 같은 저장소의 고유한 `estate-quantiles-...` 태그에 올린다. 기존 ‘로컬 검증 결과 배포’ 워크플로에 태그와 소문자 SHA-256을 입력한다. 별도 공개 후보 근거와 거래 요약이 연결된 뒤에는 같은 명세의 파일과 페이지별 실제 응답을 검증한다. 이번 판에는 이전 월말의 위치 기반 결과를 다시 쓰지 않는다.
+
+### 실제 브라우저 검사
+
+Playwright와 Chrome이 있는 검사 환경에서 공개 주소를 지정한다. 결과와 화면 캡처는 로컬에만 남긴다. 이 검사는 수동으로 실행한다.
+
+```powershell
+$base = "https://jaesung0804.github.io/turbo-potato/"
+foreach ($mode in "desktop", "mobile") {
+    python tests/browser_navigation.py --base $base --output "$qa" --mode $mode
+    python tests/browser_interactions.py --base $base --output "$qa" --mode $mode
+}
+python tests/browser_breakpoints.py --base $base --output "$qa"
+```

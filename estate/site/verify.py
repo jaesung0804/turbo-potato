@@ -30,7 +30,7 @@ def verify(base, expected_sha, expected_manifest):
         if hashlib.sha256(fetch(urljoin(base, path)+'?verify='+expected_sha)).hexdigest() != sha:
             raise ValueError('Public UI or validation mismatch: '+path)
     assets = [manifest[k] for k in ['catalog', 'history', 'recommendations', 'map']] + list(manifest['periods'].values())
-    for key in ['potential', 'transaction_valuation']:
+    for key in ['potential', 'transaction_valuation', 'floor_predictions', 'audit']:
         if manifest.get(key):
             assets.append(manifest[key])
     from estate.site.monthly_results import previous_assets

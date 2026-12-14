@@ -2,12 +2,15 @@
 
 <html lang="ko">
 <head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><title>상승 잠재력 후보 · 수도권 아파트</title><link href="data:," rel="icon"/><link href="styles.css" rel="stylesheet"/><link href="product.css" rel="stylesheet"/>
+<link rel="stylesheet" href="navigation.css"/>
 </head>
 <body class="potential-page">
-<nav aria-label="주요 메뉴" class="concept-nav"><a aria-label="수도권 아파트 리서치 홈" class="brand-link" href="index.html"><span aria-hidden="true" class="brand-symbol"><svg fill="none" viewbox="0 0 28 28"><path d="M5 23V11l9-6 9 6v12M10 23v-8h8v8M3 23h22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg></span><span>수도권 아파트 <small>리서치</small></span></a><div><a href="index.html">실거래 비교</a><a aria-current="page" href="potential.html">상승 잠재력</a><a href="research.html">리서치</a><a href="trades/">최근 신고 실거래</a><a href="evidence/">전체 후보 근거</a><a href="model.html">이용 가이드</a></div></nav>
+<nav data-site-page="potential.html" aria-label="주요 메뉴" class="concept-nav"><a class="brand-link" href="index.html" aria-label="수도권 아파트 리서치 홈"><span class="brand-symbol" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 28 28" fill="none"><path d="M5 23V11l9-6 9 6v12M10 23v-8h8v8M3 23h22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>수도권 아파트 <small>리서치</small></span></a><div><a data-page="index.html" href="index.html">실거래 비교</a><a data-page="trades/" href="trades/">최근 신고 실거래</a><a data-page="potential.html" href="potential.html" aria-current="page">상승 잠재력</a><a data-page="evidence/" href="evidence/">전체 후보 근거</a><a data-page="research.html" href="research.html">리서치</a><a data-page="quantile-validation.html" href="quantile-validation.html">가격 검증</a><a data-page="potential-validation.html" href="potential-validation.html">잠재력 검증</a><a data-page="static-location.html" href="static-location.html">도보 비교</a><a data-page="model.html" href="model.html">이용 가이드</a></div></nav>
 <main class="potential-shell">
 <p class="release-status" id="model-edition" data-result="rank" hidden><span></span> · <a></a> · <a href="research.html#november-accuracy">11월 실거래 검증</a></p>
 <header class="potential-hero"><div><p class="eyebrow">GROWTH RESEARCH</p><h1>상승 잠재력 탐색</h1><p class="hero-copy">가격과 거래의 움직임으로, 같은 지역·면적대보다 더 강하게 오를 후보를 찾습니다.</p></div><button aria-label="화면 테마 전환" id="potential-theme" type="button">다크</button></header>
+<section class="snapshot-audit" data-audit="candidate" aria-label="2026년 12월 14일 검증 자료">공개 집계를 확인하고 있습니다.</section>
+
 <div class="research-banner"><strong>18~24개월 상대 상승 후보</strong><span>가격 비교점수와 별도로 계산 · 순위는 상승 확률이 아닙니다</span></div>
 <p class="release-status"><a href="trades/">최근 신고 실거래 조회 →</a> · 이 화면의 순위는 아래 판단 기준일의 후보입니다.</p><p class="release-status" id="release-status" role="status">거래자료 기준일을 확인하고 있습니다.</p>
 <section aria-label="분석 범위" class="potential-stat-grid"><article><span>판단 기준일</span><strong id="potential-origin">—</strong></article><article><span>실거래 반영 마감</span><strong id="potential-cutoff">—</strong></article><article><span>전체 후보 · 평형</span><strong id="potential-total">—</strong></article><article><span>예측 대상 기간</span><strong id="potential-horizon">18~24개월 뒤</strong></article></section><details class="data-info potential-data-info"><summary>분석 기준·활용 순서·검증 이력</summary><div class="data-info-body"><p class="score-note"><a href="potential-validation.html">10월 8일 로컬 모델 비교 · 기존 v2 유지와 10월 후보 갱신 →</a></p><p class="score-note" id="potential-status" role="status">후보 자료를 불러오는 중입니다.</p><p class="score-note"><a href="research.html#comparison">중간점검 · 모델과 단순 규칙의 실제 비교 결과 →</a></p><p class="score-note" id="potential-refresh"></p><p class="score-note"><a href="#capital-expansion-validation">9월 9일 업데이트 · 경기·인천 확장 진단과 후보 범위 유지 근거 →</a></p><section aria-label="활용 순서" class="potential-workflow"><article><b>1. 살 수 있는 범위</b><p>지역·예산·면적으로 실거주 가능한 후보를 좁힙니다.</p></article><article><b>2. 상대 순위와 거래량</b><p>전체 후보 중 순위와 대표가격을 만든 거래 수를 함께 읽습니다.</p></article><article><b>3. 현재 가격도 비교</b><p>저평가 페이지에서 매입가격을 비교한 뒤 후보를 나란히 검토합니다.</p></article></section></div></details>
@@ -21,4 +24,4 @@
 </main><script src="result-pages.js"></script>
 <script src="filter-select.js"></script><script src="data-store.js"></script><script src="release-status.js"></script><script src="candidate-links.js"></script><script src="potential.js"></script>
 <script src="product.js"></script>
-</body></html>
+<script src="snapshot-audit.js"></script></body></html>
