@@ -32,5 +32,5 @@ const ResultPages=(()=>{
     const csv="\ufeff"+[headers,...rows].map(row=>row.map(csvCell).join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download=downloadName(name);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  return {paginate,view,escape,csvCell,downloadCsv,downloadName,set:(id,page)=>state.set(id,page),reset:()=>state.clear()};
+  return {current:id=>state.get(id)??1,paginate,view,escape,csvCell,downloadCsv,downloadName,set:(id,page)=>state.set(id,page),reset:()=>state.clear()};
 })();

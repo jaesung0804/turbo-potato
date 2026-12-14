@@ -1,5 +1,5 @@
 // Web Run:
-//   cd C:\code
+//   From the project root
 //   python -m estate.site.serve
 // This starts the web server and opens http://127.0.0.1:8000
 // Fast web-only run:
@@ -45,6 +45,7 @@ const state = {
   minTradeCount: null,
   minReviewScore: null,
   recentEvidenceOnly: true,
+  trackedOnly: false,
   askingPrices: new Map(),
   ageRange: [],
   elementary500mOnly: false,
@@ -176,11 +177,11 @@ function ageCategory(building) {
 }
 
 function elementaryLabel(building) {
-  if (!building.elementary_500m) return "-";
+  if (!building.nearest_elementary_name) return "학교 미확인";
   const distance = building.nearest_elementary_m !== null && building.nearest_elementary_m !== undefined
     ? `${Number(building.nearest_elementary_m).toLocaleString("ko-KR", { maximumFractionDigits: 0 })}m`
     : "500m 이내";
-  return building.nearest_elementary_name ? `${building.nearest_elementary_name} ${distance}` : distance;
+  return building.nearest_elementary_name ? `${building.nearest_elementary_name} 직선 ${distance}` : distance;
 }
 
 function subwayLabel(building) {
@@ -189,7 +190,7 @@ function subwayLabel(building) {
   const distance = building.subway_distance_m !== null && building.subway_distance_m !== undefined
     ? `${Number(building.subway_distance_m).toLocaleString("ko-KR", { maximumFractionDigits: 0 })}m`
     : "";
-  return [line, building.subway_station, distance].filter(Boolean).join(" ");
+  return [line, building.subway_station, building.subway_band??(distance?'과거 환산값 '+distance:'')].filter(Boolean).join(" ");
 }
 
 function format(value, metric = state.metric) {
@@ -390,7 +391,7 @@ function ageFilterLabel() {
 }
 
 function elementaryFilterLabel() {
-  return state.elementary500mOnly ? "초품아만" : "초품아 전체";
+  return state.elementary500mOnly ? "초교 직선 500m 이내" : "초교 거리 전체";
 }
 
 function subwayFilterLabel() {
@@ -473,9 +474,8 @@ function elementaryMatches(building) {
 function subwayMatches(building) {
   if (FilterSelect.has(state.subwayLine) && !(building.subway_lines ?? []).some(line => FilterSelect.matches(state.subwayLine, line))) return false;
   if (state.subwayWalkMinutes === "all") return true;
-  const distance = building.subway_distance_m;
-  if (distance === null || distance === undefined) return false;
-  return distance <= Number(state.subwayWalkMinutes) * 80;
+  const max = building.subway_max_minutes;
+  return Number.isFinite(max) && max <= Number(state.subwayWalkMinutes);
 }
 
 function reviewScoreMatches(building, region) {
@@ -490,6 +490,8 @@ function hasRecentEvidence(rec) {
 }
 
 function recentEvidenceMatches(building, region) {
+  if(state.trackedOnly && !(region && state.year===state.recommendations?.target_year &&
+     aiRecommendationForItem({region,building})?.valuation_comparison?.tracked_rank))return false;
   return !state.recentEvidenceOnly || state.year!==state.recommendations?.target_year || hasRecentEvidence(region?aiRecommendationForItem({region,building}):null);
 }
 
@@ -497,7 +499,7 @@ function buildingMatchesFilters(building, region) {
   return recentEvidenceMatches(building, region) && areaMatches(building) && priceMatches(building, region) && householdsMatch(building) && tradeCountMatches(building) && ageMatches(building) && elementaryMatches(building) && subwayMatches(building) && reviewScoreMatches(building, region);
 }
 
-function viewKey(){return JSON.stringify([state.dataStore?.generation,state.year,state.metric,state.selectedSido,state.selectedGu,state.selectedDong,state.areaRange,state.minPriceBillion,state.maxPriceBillion,state.minHouseholds,state.minTradeCount,state.minReviewScore,state.recentEvidenceOnly,state.ageRange,state.elementary500mOnly,state.subwayLine,state.subwayWalkMinutes,state.search]);}
+function viewKey(){return JSON.stringify([state.dataStore?.generation,state.year,state.metric,state.selectedSido,state.selectedGu,state.selectedDong,state.areaRange,state.minPriceBillion,state.maxPriceBillion,state.minHouseholds,state.minTradeCount,state.minReviewScore,state.recentEvidenceOnly,state.trackedOnly,state.ageRange,state.elementary500mOnly,state.subwayLine,state.subwayWalkMinutes,state.search]);}
 function viewCache(){const key=viewKey();if(state.view?.key!==key||state.view?.summary!==state.summary){state.view={key,summary:state.summary};state.regionValueCache.clear();}return state.view;}
 function typeItems() {
  const cache=viewCache();if(cache.items)return cache.items;
@@ -633,6 +635,7 @@ function askingPricePanel(selected) {
     <p class="score-note">${hasRecentEvidence(rec)?'최근 근거 조건 충족':'자료 희소 · 기본 추천 목록에서 제외'} · 기준가 입력과 비교 기간이 각각 3건 이상인 조건은 탐색용이며 정확도를 보장하지 않습니다. 거래수는 가격 점수를 50으로 줄이지 않습니다.</p>
     <p class="score-note">기준가는 31일 신고 지연을 가정한 월별 추정입니다. 대표 층은 입력 마감까지 과거 365일 중앙층으로 유지하며, 최근 비교 거래의 층으로 다시 추정한 값이 아닙니다. 입력 이력의 90일 경과 상한은 기존 학습 정의를 유지합니다.</p>
     ${priceConfidencePanel(rec)}
+    ${typeof EstateAsks!=='undefined'?EstateAsks.html(selected,rec,state.dataStore.manifest):''}
     <div class="asking-price-controls"><label><span>비교할 실거래가격 (억)</span><input id="asking-price-input" type="number" min="0" step="0.0001" placeholder="예: 8.5" value="${escapeHtml(text)}" aria-describedby="asking-price-note"/></label><button id="use-neutral-price" type="button">50점 가격 넣기</button></div>
     <div id="asking-price-result" role="status" aria-live="polite">${askingPriceResult(rec,text)}</div>
     <p id="asking-price-note" class="score-note">위 최근 중앙가를 넣으면 목록과 같은 점수가 나옵니다. 50점 가격을 넣으면 정확히 50점입니다. 금액은 만원 단위로 통일합니다. 동일 면적·비슷한 층끼리 비교하고 차이율을 먼저 읽으세요.</p>
@@ -828,6 +831,7 @@ function recommendationMatchesFilters(item) {
     elementary_500m: item.elementary_500m,
     subway_lines: item.subway_lines ?? [],
     subway_distance_m: item.subway_distance_m,
+    subway_max_minutes: item.subway_max_minutes,
     metrics: {
       price_billion: { avg: item.price_billion },
       area_pyeong: { avg: item.area_pyeong },
@@ -845,7 +849,7 @@ function renderAiRecommendations() {
      <span class="ai-main"><strong>${escapeHtml(rec.building_name)}</strong><small>${escapeHtml(rec.gu_name)} ${escapeHtml(rec.dong_name)} · ${escapeHtml(rec.area_type)}</small>
        <span class="listing-prices"><span><small>비교 실거래 · 90일 중앙가</small><b>${totalPriceLabel(c.comparison_price_billion)}</b></span><span class="reference-price"><small>${escapeHtml(c.valuation_month)} · 50점 기준가</small><b>${totalPriceLabel(c.neutral_price_billion)}</b></span></span>
        <span class="discount-value">${discountLabel(c)}</span>
-       <small>${escapeHtml(priceConfidenceLabel(rec))} · ${hasRecentEvidence(rec)?'최근 근거 조건 충족':'자료 희소'}</small>
+       <small>${Number.isFinite(rec.current_valuation?.uncertainty_ratio)?'예측 폭 U '+(100*rec.current_valuation.uncertainty_ratio).toFixed(1)+'%':escapeHtml(priceConfidenceLabel(rec))} · ${c?.tracked_rank?'추적 '+c.tracked_rank+'위 · ':''}${hasRecentEvidence(rec)?'최근 근거 조건 충족':'자료 희소'}</small>
      </span>
      <span class="ai-score"><small>가격 비교</small><strong>${format(c.score,"ai_score")}</strong><small>50 = 기준가</small></span>
      <span class="listing-evidence"><span>${escapeHtml(c.comparison_window_start)} ~ ${escapeHtml(c.comparison_window_end)} · ${c.comparison_trade_count}건</span><span>상세 근거 보기 ↗</span></span>
@@ -914,16 +918,18 @@ function renderSelectedRegion(groups = groupedBuildings()) {
         ${metricCard(building.households_verified?"단지 전체 세대수 · 검증":"세대수 · 기존 자료", building.households, "households")}
         ${metricCard("거래된 층 (중앙 / 범위)", building.observed_floor?.median==null?'미확인':`${building.observed_floor.median}층 / ${building.observed_floor.min}~${building.observed_floor.max}층`, "text")}
         ${metricCard("해당 면적 세대수", "미확인", "text")}
-        ${metricCard("초품아/역세권", `${elementaryLabel(building)} · ${subwayLabel(building)}`, "text")}
+        ${metricCard("초등학교 / 지하철", `${elementaryLabel(building)} · ${subwayLabel(building)}`, "text")}
         <p class="score-note">${householdEvidenceNote(building)}</p>
-        <p class="score-note">${escapeHtml(building.amenity_source ?? "시설 자료 미확인")} · 시설 필터는 확인된 자료가 있는 단지에만 적용됩니다.</p>
+        <p class="score-note">${escapeHtml(typeof EstateAsks!=='undefined'&&building.access_status?EstateAsks.access(building):building.amenity_source ?? "이전 표시용 자료, 기준일 미확인")} · 시설 필터는 확인된 자료가 있는 단지에만 적용됩니다.</p>
       </div>
     `;
     document.getElementById("type-select").addEventListener("change", (event) => {
       state.selectedTypeId = event.target.value;
+      ListingRoute.save(true);
       renderSelectedRegion();
       renderAssetLists();
     });
+    if(typeof EstateAsks!=='undefined')EstateAsks.bind(selected,aiRecommendationForItem(selected),state.dataStore.manifest);
     const askingInput=document.getElementById("asking-price-input");
     if (askingInput) {
       const rec=aiRecommendationForItem(selected),key=state.year+'|'+typeId(region,building);
@@ -1192,6 +1198,7 @@ function refresh(resetPages=true) {
   renderDataStatus();
   renderReviewScoreFilter();
   renderActiveFilters();
+  if(typeof ListingRoute!=='undefined')ListingRoute.save();
 }
 
 function renderReviewScoreFilter() {
@@ -1201,6 +1208,11 @@ function renderReviewScoreFilter() {
     ? (state.year===target ? `${state.minReviewScore}점 이상인 평형만 지도·목록·CSV에 표시합니다. 미산출 평형은 제외됩니다.` : `가격 비교점수는 ${target ?? '최신'}년 자료에만 있습니다. 해당 연도를 선택하거나 점수 조건을 해제하세요.`)
     : (state.recentEvidenceOnly&&state.year===target?'점수 조건 없음 · 최근 근거 조건을 충족한 평형입니다.':'점수 조건 없음 · 미산출 평형도 포함합니다.');
   const evidence=document.getElementById('recent-evidence-select');if(evidence){evidence.value=state.recentEvidenceOnly?'recent':'all';evidence.disabled=state.year!==target;}
+  const tracked=document.getElementById('tracked-only');
+  if(tracked){
+    tracked.disabled=state.year!==target||!state.dataStore.manifest.audit;
+    tracked.checked=state.trackedOnly;
+  }
   const evidenceNote=document.getElementById('recent-evidence-note');if(evidenceNote)evidenceNote.textContent=state.year!==target?'과거 연도는 해당 연도의 전체 실거래 통계입니다.':(state.recentEvidenceOnly?'기본 탐색: 기준가 입력 이력과 비교 90일 거래가 각각 3건 이상인 평형입니다. 3건은 정확도 보장 기준이 아닙니다.':'전체 평형 보기: 자료가 희소하거나 현재 점수가 없는 평형도 보존합니다. 가격 점수와 자료의 충분함을 따로 확인하세요.');
   document.querySelectorAll('[data-review-score]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.reviewScore===(active?String(state.minReviewScore):''))));
 }
@@ -1299,6 +1311,7 @@ async function selectGroup(id, preferredTypeId = null) {
     : null;
   const selected = preferred ?? bestAiType ?? group.types[0];
   state.selectedTypeId = typeId(selected.region, selected.building);
+  ListingRoute.save(true);
   renderSelectedRegion();
   document.getElementById('selected-region').scrollIntoView({block:'start',behavior:'smooth'});
   try{await ensureHistory();renderSelectedRegion();}
@@ -1355,6 +1368,9 @@ function wireEvents() {
     scheduleRefresh();
   });
 
+  document.getElementById("tracked-only").addEventListener("change",event=>{
+    state.trackedOnly=event.target.checked;state.selectedGroupId=null;state.selectedTypeId=null;refresh();
+  });
   document.getElementById("recent-evidence-select").addEventListener("change",event=>{state.recentEvidenceOnly=event.target.value==='recent';state.selectedGroupId=null;state.selectedTypeId=null;refresh();});
   document.getElementById("review-score-min-input").addEventListener("input",event=>setMinReviewScore(event.target.value));
   document.getElementById("review-score-min-input").addEventListener("change",event=>{event.target.value=state.minReviewScore??'';});
@@ -1474,6 +1490,7 @@ function wireEvents() {
     state.minTradeCount = null;
     state.minReviewScore = null;
     state.recentEvidenceOnly = true;
+    state.trackedOnly = false;
     state.ageRange = [];
     state.elementary500mOnly = false;
     state.subwayLine = [];
@@ -1519,17 +1536,7 @@ function wireEvents() {
 
   document.querySelectorAll("[data-market-tab]").forEach((button) => {
     button.addEventListener("click", () => {
-      const tab = button.dataset.marketTab;
-      state.activeTab=tab;
-      document.querySelectorAll("[data-market-tab]").forEach((item) => {
-        item.classList.toggle("active", item.dataset.marketTab === tab);
-        item.setAttribute('aria-selected', String(item.dataset.marketTab === tab));
-        item.tabIndex = item.dataset.marketTab === tab ? 0 : -1;
-      });
-      document.querySelectorAll("[data-market-panel]").forEach((panel) => {
-        panel.classList.toggle("active", panel.dataset.marketPanel === tab);
-      });
-      renderAiRecommendations();renderAssetLists();
+      ListingRoute.activate(button.dataset.marketTab);
     });
     button.addEventListener('keydown', event => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -1547,6 +1554,7 @@ function wireEvents() {
       const previousGroup = state.selectedGroupId;
       state.selectedGroupId = null;
       state.selectedTypeId = null;
+      ListingRoute.save(true);
       renderSelectedRegion();
       const card = [...document.querySelectorAll('[data-group-id]')].find(item => item.dataset.groupId === previousGroup);
       if (card) card.focus({preventScroll: true});
@@ -1592,16 +1600,10 @@ async function init() {
  for(const r of summary.regions)for(const code of new Set((r.map_codes??[r.code]).flatMap(c=>[c,c.slice(0,5)]))){if(!state.regionByMapCode.has(code))state.regionByMapCode.set(code,[]);state.regionByMapCode.get(code).push(r);}
  document.getElementById("year-select").innerHTML='<option value="all">전체연도</option>'+summary.years.map(y=>`<option value="${y}">${y}</option>`).join("");document.getElementById("year-select").value=state.year;
  document.getElementById('metric-select').value=state.metric;
- populateSidoSelect();populateGuSelect();populateDongSelect();populateGrowthPeriodSelect();populateSubwayLineSelect();FilterSelect.init();wireEvents();wireResultEvents();EstateExport.wire();refresh();
+ populateSidoSelect();populateGuSelect();populateDongSelect();populateGrowthPeriodSelect();populateSubwayLineSelect();FilterSelect.init();wireEvents();wireResultEvents();EstateExport.wire();
  const params=new URLSearchParams(window.location.search);
  CandidateLinks.setReturn(document.getElementById('return-selection'),params.get('return'));
- if(deepSearch && params.has('district')){
-   const exact=typeItems().filter(item=>item.region.gu_code===params.get('district') && item.building.key===deepSearch);
-   if(exact.length===1){
-     const item=exact[0];state.selectedGroupId=groupId(item.region,item.building);state.selectedTypeId=typeId(item.region,item.building);
-     renderSelectedRegion();document.getElementById('selected-region').scrollIntoView({block:'start'});
-   }else document.getElementById('linked-home-state').textContent='이 주소와 정확한 면적의 모델 자료를 확인하지 못했습니다. 원래 후보로 돌아가 최근 실거래를 확인할 수 있습니다.';
- }
+ await ListingRoute.mount();
  document.getElementById('analysis-panel').addEventListener('toggle',()=>renderAnalysis().catch(e=>{document.getElementById('growth-summary').textContent=e.message;}));
  try {
   if(!map)throw Error("지도 로드 실패");const data=await DashboardData.compressed(store.manifest.map);
@@ -1647,8 +1649,8 @@ function renderMapLabels() {
 
 
 function renderDataStatus(){const m=state.dataStore.manifest,c=m.coverage[state.year];EstateReleaseStatus.render(m);document.getElementById("data-status").textContent=`거래 통계 ${m.generated_at} · 월별 가격 모델 ${m.model.nowcast?.month??m.model.model_month} · ${m.model.nowcast?.release_note??'월별 가격 비교'} · ${c.available_types.toLocaleString("ko-KR")}개 평형 전체 조회`;document.getElementById("coverage-note").textContent=c.complete?"모든 집계 거래가 단지·평형 목록에 보존돼 있습니다. 페이지 수와 관계없이 전체를 검색·다운로드합니다.":`기존 저장본에서 개별 목록 ${c.unrepresented_trades.toLocaleString("ko-KR")}건이 누락돼 있습니다. 전체 복구와 구분해 표시합니다.`;}
-async function changeYear(year){const id=(state.yearRequest??0)+1;state.yearRequest=id;state.loading=true;document.querySelector(".detail-pane").setAttribute("aria-busy","true");try{if(!await state.dataStore.loadPeriod(year))return;state.year=year;document.getElementById('workspace-alert').hidden=true;state.selectedGroupId=null;state.selectedTypeId=null;state.loading=false;populateSubwayLineSelect();refresh();}catch(e){if(id===state.yearRequest){document.getElementById("year-select").value=state.year;showWorkspaceError(`불러오기 실패: ${e.message}. 이전 결과를 유지합니다.`);}}finally{if(id===state.yearRequest){state.loading=false;document.querySelector(".detail-pane").setAttribute("aria-busy","false");}}}
-function exportResults(){const rows=typeItems().map(({region:r,building:b})=>{const m=aiRecommendationForItem({region:r,building:b}),c=valuationComparison(m),v=currentValuation(m),recent=m?.recent_price_comparison;return [state.year,r.sido_name,r.gu_name,r.dong_name,b.building_name,b.area_type,b.key,b.count,b.metrics.price_billion.avg,b.metrics.price_billion.median,b.metrics.price_per_pyeong.median,b.households,b.built_year,c?.score,v?.price_billion,c?.comparison_price_billion,c?.discount_pct,c?.valuation_month,c?.comparison_period,v?.recent_trade_count,c?.score_version,recent?.window_start,recent?.window_end,recent?.data_through,recent?.trade_count,v?.recent_history_start,v?.feature_cutoff,v?.last_trade_age_days,c?.evidence_level,v?.floor,v?.floor_basis,b.households_verified?'공식 주소 대조 완료':'기존 자료·범위 미검증',b.official_complex_id,b.household_observed_at,v?.model_version,v?.release_version,v?.confidence?.grade,v?.confidence?.lower_price_billion,v?.confidence?.upper_price_billion,v?.confidence?.historical_grade_coverage_pct,v?.confidence?.version];});ResultPages.downloadCsv(`apartment-valuation-${state.year}.csv`,["실거래 집계 연도","시도","시군구","읍면동","단지","평형","식별키","연간 거래수","연간 평균 거래가(억)","연간 중앙 거래가(억)","중앙 평단가(만원)","표시 세대수","준공연도","가격 비교점수","현재 50점 기준가(억)","점수에 사용한 최근90일 중앙가(억)","기준가보다 낮은 비율(%)","기준가 산출 월","비교 실거래 기간","기준가 입력 최근 이력 거래수","점수 버전","비교90일 시작일(포함)","비교90일 종료일(포함)","비교 자료 마감일","비교90일 거래수","기준가 입력 최근 이력 시작일","기준가 입력 마감일","마지막 입력거래 경과일(기준월초)","최근 근거 구분","기준가 대표층","대표층 기준","세대수 출처 상태","공식 단지 ID","세대수 관측일","적용 가격 모델","가격 모델 배포 버전","가격 추정 신뢰도","목표80% 참고가격 하단(억)","목표80% 참고가격 상단(억)","2026년 해당등급 실제 포함률(%)","신뢰도 버전"],rows);}
+async function changeYear(year){const id=(state.yearRequest??0)+1;state.yearRequest=id;state.loading=true;document.querySelector(".detail-pane").setAttribute("aria-busy","true");try{if(!await state.dataStore.loadPeriod(year))return;state.year=year;state.trackedOnly=false;document.getElementById('workspace-alert').hidden=true;state.selectedGroupId=null;state.selectedTypeId=null;state.loading=false;populateSubwayLineSelect();refresh();}catch(e){if(id===state.yearRequest){document.getElementById("year-select").value=state.year;showWorkspaceError(`불러오기 실패: ${e.message}. 이전 결과를 유지합니다.`);}}finally{if(id===state.yearRequest){state.loading=false;document.querySelector(".detail-pane").setAttribute("aria-busy","false");}}}
+function exportResults(){const rows=typeItems().map(({region:r,building:b})=>{const m=aiRecommendationForItem({region:r,building:b}),c=valuationComparison(m),v=currentValuation(m),recent=m?.recent_price_comparison;return [state.year,r.sido_name,r.gu_name,r.dong_name,b.building_name,b.area_type,b.key,b.count,b.metrics.price_billion.avg,b.metrics.price_billion.median,b.metrics.price_per_pyeong.median,b.households,b.built_year,c?.score,v?.price_billion,c?.comparison_price_billion,c?.discount_pct,c?.valuation_month,c?.comparison_period,v?.recent_trade_count,c?.score_version,recent?.window_start,recent?.window_end,recent?.data_through,recent?.trade_count,v?.recent_history_start,v?.feature_cutoff,v?.last_trade_age_days,c?.evidence_level,v?.floor,v?.floor_basis,b.households_verified?'공식 주소 대조 완료':'기존 자료·범위 미검증',b.official_complex_id,b.household_observed_at,v?.model_version,v?.release_version,v?.confidence?.grade,v?.confidence?.lower_price_billion,v?.confidence?.upper_price_billion,v?.confidence?.historical_grade_coverage_pct,v?.confidence?.version,v?.uncertainty_ratio,v?.vintage,c?.tracked_rank,b.nearest_elementary_m,b.subway_band,b.parking_spaces,b.parking_status,b.places_500m?.pharmacy];});ResultPages.downloadCsv(`apartment-valuation-${state.year}.csv`,["실거래 집계 연도","시도","시군구","읍면동","단지","평형","식별키","연간 거래수","연간 평균 거래가(억)","연간 중앙 거래가(억)","중앙 평단가(만원)","표시 세대수","준공연도","가격 비교점수","현재 50점 기준가(억)","점수에 사용한 최근90일 중앙가(억)","기준가보다 낮은 비율(%)","기준가 산출 월","비교 실거래 기간","기준가 입력 최근 이력 거래수","점수 버전","비교90일 시작일(포함)","비교90일 종료일(포함)","비교 자료 마감일","비교90일 거래수","기준가 입력 최근 이력 시작일","기준가 입력 마감일","마지막 입력거래 경과일(기준월초)","최근 근거 구분","기준가 대표층","대표층 기준","세대수 출처 상태","공식 단지 ID","세대수 관측일","적용 가격 모델","가격 모델 배포 버전","가격 추정 신뢰도","목표80% 참고가격 하단(억)","목표80% 참고가격 상단(억)","2026년 해당등급 실제 포함률(%)","신뢰도 버전","예측 폭 U (비율)","가격 산출 구분","12월 추적 순번","초교 직선(m)","지하철 도보 구간","주차 대수","주차 대조","500m 약국"],rows);}
 function renderPage(id){if(id==="ai-list")renderAiRecommendations();else if(id==="growth-ranking-list")renderGrowthRankings();else if(id==="ai-score-ranking-list")renderAiScoreRankings();else renderAssetLists();}
 function exportComparison(){
  const button=document.getElementById('export-comparison'),status=document.getElementById('export-status');
@@ -1658,12 +1660,13 @@ function exportComparison(){
   const profile=EstateExport.load();
   // Save visible settings before exporting so typed-but-unsaved destinations are not lost.
   for(const d of profile.destinations)d.name=document.getElementById('export-'+d.id)?.value??d.name;
-  const sheets=EstateExport.sheets(items,{profile,year:state.year,currentYear:Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Seoul',year:'numeric'}).format(new Date())),dataThrough:state.dataStore.manifest.generated_at,recommendationFor:aiRecommendationForItem,filterText:JSON.stringify({시도:state.selectedSido,시군구:state.selectedGu,읍면동:state.selectedDong,연식:state.ageRange,면적:state.areaRange,검색:state.search,가격하한:state.minPriceBillion,가격상한:state.maxPriceBillion,최소세대수:state.minHouseholds,최소거래수:state.minTradeCount,최소점수:state.minReviewScore,최근근거만:state.recentEvidenceOnly,초품아:state.elementary500mOnly,지하철:state.subwayLine,도보조건:state.subwayWalkMinutes})});
+  const sheets=EstateExport.sheets(items,{profile:EstateAsks.verifiedProfile(profile,items,EstateExport),year:state.year,currentYear:Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Seoul',year:'numeric'}).format(new Date())),dataThrough:state.dataStore.manifest.generated_at,recommendationFor:aiRecommendationForItem,filterText:JSON.stringify({시도:state.selectedSido,시군구:state.selectedGu,읍면동:state.selectedDong,연식:state.ageRange,면적:state.areaRange,검색:state.search,가격하한:state.minPriceBillion,가격상한:state.maxPriceBillion,최소세대수:state.minHouseholds,최소거래수:state.minTradeCount,최소점수:state.minReviewScore,최근근거만:state.recentEvidenceOnly,초교직선500m:state.elementary500mOnly,지하철:state.subwayLine,도보조건:state.subwayWalkMinutes})});
+  EstateAsks.augment(sheets,items,aiRecommendationForItem,state.dataStore.manifest);
   EstateXlsx.download(`아파트-임장비교표-${state.year}.xlsx`,sheets);
-  status.textContent=`${new Set(items.map(EstateExport.key)).size.toLocaleString('ko-KR')}개 단지 · ${items.length.toLocaleString('ko-KR')}개 평형을 내려받았습니다. 빈 칸은 자동 채우기로 조회할 수 있습니다. 임장·메모는 직접 기록하세요.`;
+  status.textContent=`${new Set(items.map(EstateExport.key)).size.toLocaleString('ko-KR')}개 단지 · ${items.length.toLocaleString('ko-KR')}개 평형을 내려받았습니다. 전용별 호가 시트에 같은 매물의 실제 호가와 확인일을 기록하세요.`;
  }catch(error){status.textContent=`엑셀 생성 실패: ${error.message}`;}finally{button.disabled=false;}},0);
 }
-function wireResultEvents(){document.getElementById('export-comparison').addEventListener('click',exportComparison);document.getElementById("export-results").addEventListener("click",exportResults);document.body.addEventListener("click",e=>{const b=e.target.closest("[data-page-list]");if(b){ResultPages.set(b.dataset.pageList,b.dataset.page);renderPage(b.dataset.pageList);}});document.body.addEventListener("change",e=>{if(e.target.dataset.pageInput){ResultPages.set(e.target.dataset.pageInput,e.target.value);renderPage(e.target.dataset.pageInput);}});}
+function wireResultEvents(){document.getElementById('export-comparison').addEventListener('click',exportComparison);document.getElementById("export-results").addEventListener("click",exportResults);document.body.addEventListener("click",e=>{const b=e.target.closest("[data-page-list]");if(b){ResultPages.set(b.dataset.pageList,b.dataset.page);renderPage(b.dataset.pageList);ListingRoute.save(true);}});document.body.addEventListener("change",e=>{if(e.target.dataset.pageInput){ResultPages.set(e.target.dataset.pageInput,e.target.value);renderPage(e.target.dataset.pageInput);ListingRoute.save(true);}});}
 
 window.addEventListener("resize", () => {
   window.clearTimeout(state.resizeTimer);

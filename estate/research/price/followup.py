@@ -114,7 +114,7 @@ def evaluate_floors(ledger, prices, d, as_of, cfg, representatives=None):
                 reasons=reasons, comparison=compare(scored,cfg) if len(scored) else None)
 
 
-def follow(source, cohort_path, ledger_folder, calibration_path, receipt_path, out):
+def follow(source, cohort_path, ledger_folder, calibration_path, receipt_path, out, previous_source=None):
     receipt = json.loads(receipt_path.read_bytes())
     source_info = json.loads(source.with_suffix(".manifest.json").read_bytes())
     if not source_info["complete"] or digest(source)!=source_info["sha256"]:
@@ -129,7 +129,9 @@ def follow(source, cohort_path, ledger_folder, calibration_path, receipt_path, o
     from estate.models.nowcast.floor_ledger import cache_transactions
     cohort = json.loads(cohort_path.read_bytes())
     as_of = source_info["cutoff"]
-    if datetime.fromisoformat(source_info["fetched_at"]).astimezone(KST).date().isoformat() < as_of:
+    observed = datetime.fromisoformat(source_info["fetched_at"])
+    if (observed.tzinfo is None or observed > datetime.now(KST) or
+            observed.astimezone(KST).date().isoformat() < as_of):
         raise ValueError("Cannot report from a future observation")
     cache = ledger_folder if meta["source_sha256"] == source_info["sha256"] else (
         out.parent / ("followup-"+source_info["sha256"][:16]))
@@ -147,6 +149,10 @@ def follow(source, cohort_path, ledger_folder, calibration_path, receipt_path, o
     mark = ~cancellations.RTRCN_DAY.str.strip().isin(["","-","--"])
     report["forecasts"]["cancelled_in_vintage"] = int((mark & days.between(meta["evaluate_from"],
                                                                           meta["evaluate_through"])).sum())
+    if previous_source is not None:
+        from estate.research.price.cancellation_audit import compare_versions
+        report["forecasts"]["cancellation_review"] = compare_versions(
+            previous_source, source, meta["evaluate_from"], meta["evaluate_through"])
     with out.open("x",encoding="utf-8") as f:
         json.dump(report,f,ensure_ascii=False,allow_nan=False,indent=2)
     return report
@@ -156,4 +162,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ["source","cohort_path","ledger_folder","calibration_path","receipt_path","out"]:
         parser.add_argument("--"+name.replace("_","-"), type=Path, required=True)
+    parser.add_argument("--previous-source", type=Path)
     follow(**vars(parser.parse_args()))

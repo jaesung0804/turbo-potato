@@ -3,7 +3,7 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),asse
 const {webcrypto}=require('node:crypto');
 const site=path.resolve(process.argv[2]||'.work/site'),origin=process.argv[3];
 const read=p=>fs.readFileSync(path.join(site,p),'utf8');
-const context=vm.createContext({console,window:{addEventListener(){}},setTimeout,URL,Map,Set,Blob,Response,DecompressionStream,crypto:webcrypto,
+const context=vm.createContext({console,window:{addEventListener(){}},setTimeout,URL,URLSearchParams,Map,Set,Blob,Response,DecompressionStream,crypto:webcrypto,
  fetch:async (url,options)=>origin ? fetch(new URL(url,origin.endsWith('/')?origin:origin+'/'),{...options,signal:AbortSignal.timeout(45000)}) : new Response(fs.readFileSync(path.join(site,url)))});
 vm.runInContext(read('result-pages.js')+'\n'+read('filter-select.js')+'\n'+read('data-store.js')+'\n'+read('app.js').replace(/init\(\)\.catch\([\s\S]*$/, ''),context);
 const run=s=>vm.runInContext(s,context);
@@ -31,6 +31,52 @@ const run=s=>vm.runInContext(s,context);
    assert.equal(run('reviewScoreAtPrice(rec,rec.current_valuation.price_billion)'),50);
   }
   console.log(`Direct quantiles verified for ${valued.length} types.`);
+ }
+ if(manifest.monthly_results?.manual_snapshot==='2026-12-14'){
+  context.snapshot=manifest;
+  const audit=await run('DashboardData.compressed(snapshot.audit)');
+  const receipt=JSON.parse(fs.readFileSync('metadata/followup_20261214.json','utf8'));
+  const ledger=JSON.parse(fs.readFileSync('metadata/forward_ledger_20261214.json','utf8'));
+  assert.equal(manifest.collection.sha256,ledger.source_sha256);
+  assert.equal(manifest.model.recent_price_comparison.source_sha256,receipt.source_sha256);
+  assert.equal(manifest.floor_predictions.sha256,ledger.floor_sha256);
+  assert.equal(audit.followup.cohort,receipt.selection_sha256);
+  assert.equal(audit.followup.tracking.length,8);
+  assert.ok(audit.followup.tracking.every(t=>t.status==='not_mature'&&t.selected===100&&t.observed===0&&t.hit_pct===null));
+  const rows=run('state.recommendations.recommendations');
+  assert.equal(rows.length,audit.coverage.after.all.types);
+  const chosen=scored.filter(r=>r.valuation_comparison.tracked_rank).sort((a,b)=>a.valuation_comparison.tracked_rank-b.valuation_comparison.tracked_rank);
+  assert.equal(chosen.length,receipt.selection_size);
+  assert.ok(chosen.every((r,i)=>r.valuation_comparison.tracked_rank===i+1&&
+    r.current_valuation.recent_trade_count>=3&&r.recent_price_comparison.trade_count>=3));
+  for(const [prefix,counts] of Object.entries(audit.coverage.after)){
+   const matches=r=>prefix==='all'||r.region_code.startsWith(prefix);
+   assert.equal(scored.filter(matches).length,counts.scored);
+   if(prefix!=='all')assert.equal(chosen.filter(matches).length,receipt.region_counts[prefix]);
+  }
+  for(const {current_valuation:v} of rows){
+   if(v.status!=='available')continue;
+   const q=v.quantiles.prices_billion;
+   assert.ok(Math.abs(v.uncertainty_ratio-(q.p90-q.p10)/q.p50)<1e-7);
+  }
+  const old=run("DashboardData.chooseSnapshot(snapshot,'?modelEdition=previous')");
+  assert.equal(old.catalog.sha256,manifest.monthly_results.previous.catalog.sha256);
+  assert.notEqual(old.catalog.sha256,manifest.catalog.sha256);
+  assert.equal(old.floor_predictions,null);
+  assert.equal(old.audit,null);
+  const floors=await run('DashboardData.compressed(snapshot.floor_predictions)');
+  assert.equal(floors.fields.join(','),'gu,key,floor,p10,p50,p90,n90');
+  assert.equal(floors.rows.length,ledger.floor_keys);
+  const totals={},keys=new Set();
+  for(const [gu,key,floor,low,mid,high,n90] of floors.rows){
+   assert.ok(Number.isInteger(floor)&&floor!==0&&low>0&&low<=mid&&mid<=high&&n90>=0);
+   keys.add(gu+'|'+key+'|'+floor);
+   totals[gu.slice(0,2)]=(totals[gu.slice(0,2)]||0)+1;
+  }
+  assert.equal(keys.size,ledger.floor_keys);
+  for(const [prefix,n] of Object.entries(totals))assert.equal(n,ledger.regions[prefix].floors);
+  assert.equal(Object.keys(totals).length,3);
+  console.log('Manual release verified across three provinces, current and previous catalogs, frozen floors and selected types.');
  }
  if(manifest.model.nowcast?.price_confidence){
   const valued=run('state.recommendations.recommendations.filter(r=>r.current_valuation?.status==="available")');

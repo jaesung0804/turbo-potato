@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 require('./test_multiselect.cjs');
 require('./test_excel_export.cjs');
+require('./test_ask_comparison.cjs');
 const {gzipSync}=require('node:zlib'),{createHash,webcrypto}=require('node:crypto');
 const root=process.cwd(),read=name=>fs.readFileSync(`${root}/web/${name}`,'utf8');
 const app=read('app.js').replace(/init\(\)\.catch\([\s\S]*$/, '');

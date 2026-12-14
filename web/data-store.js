@@ -18,6 +18,7 @@ const DashboardData = (() => {
     if (!update?.previous || !search || new URLSearchParams(search).get('modelEdition') !== 'previous') return manifest;
     const previous = update.previous;
     return {...manifest,
+      ...(update.price_applied && previous.catalog ? {...previous, floor_predictions:null, audit:null} : {}),
       recommendations: update.price_applied ? previous.recommendations : manifest.recommendations,
       model: update.price_applied ? {...manifest.model, ...previous.model} : manifest.model,
       potential: update.rank_applied ? previous.potential : manifest.potential,

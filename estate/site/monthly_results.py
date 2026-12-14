@@ -78,7 +78,10 @@ def component_bytes(ref, kind, directory):
 
 def previous_assets(manifest):
     previous = manifest.get("monthly_results", {}).get("previous", {})
-    return [previous[k] for k in ("recommendations", "potential") if previous.get(k)]
+    assets = [previous[k] for k in ("recommendations", "potential", "catalog", "history", "transaction_valuation")
+              if previous.get(k)]
+    assets.extend(previous.get("periods", {}).values())
+    return assets
 
 
 def model_sections(model):
@@ -202,6 +205,20 @@ def install(site, reference, directory=None):
     path = site/"data/dashboard_manifest.json"
     manifest = json.loads(path.read_bytes())
     prior_run = manifest.get("monthly_results", {})
+    if prior_run.get("manual_snapshot") == "2026-12-14":
+        # A separately assembled December refresh has a new catalog and new reference
+        # prices. Never overlay the Nov 30 positional result on those new IDs.
+        require(prior_run["origin"] == ORIGIN and prior_run["feature_cutoff"] == CUTOFF and
+                manifest["model"]["nowcast"]["sha256"] == PRICE_WEIGHTS and
+                manifest["model"]["recent_price_comparison"]["source_sha256"] == manifest["collection"]["sha256"] and
+                manifest["potential"]["sha256"] == PINNED["rank"] and
+                prior_run["previous"]["catalog"]["sha256"] == CATALOG and
+                prior_run["price_applied"] and prior_run["rank_applied"] and
+                all(prior_run["applied_refs"][key] == manifest[key] for key in ("recommendations","potential")),
+                "manual_snapshot_provenance_changed")
+        for ref in [manifest[k] for k in ("recommendations","potential","floor_predictions","catalog","audit")]+previous_assets(manifest):
+            public_asset(site,ref)
+        return prior_run
     if prior_run.get("origin","") > ORIGIN:
         return prior_run
     current_model = manifest.get("model", {})

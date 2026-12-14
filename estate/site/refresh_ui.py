@@ -51,7 +51,7 @@ def refresh(base, output, code_commit, source=Path('web'), reader=None):
         raise ValueError('Saved release coverage is incomplete')
     assets = [manifest[k] for k in ['catalog', 'history', 'recommendations', 'map']]
     assets += list(manifest['periods'].values())
-    assets += [manifest[k] for k in ['potential', 'transaction_valuation'] if manifest.get(k)]
+    assets += [manifest[k] for k in ['potential', 'transaction_valuation', 'floor_predictions', 'audit'] if manifest.get(k)]
     assets += previous_assets(manifest)
     expected = {}
     for item in assets:
@@ -63,8 +63,13 @@ def refresh(base, output, code_commit, source=Path('web'), reader=None):
             raise ValueError('Conflicting saved asset references')
         expected[path] = (item['sha256'], size)
     validation = 'data/model_validation.json'
-    expected[validation] = (manifest['ui_assets'][validation], MAX_FILE_BYTES)
-    if sum(size for _, size in expected.values()) > MAX_RELEASE_BYTES:
+    # Count the actual validation document once, within the original 64 MiB cap.
+    budget = MAX_RELEASE_BYTES - sum(size for _,size in expected.values())
+    if budget <= 0 or validation in expected:
+        raise ValueError('Saved release exceeds the total download budget')
+    validation_bytes = reader(validation, min(budget, MAX_FILE_BYTES))
+    expected[validation] = (manifest['ui_assets'][validation], len(validation_bytes))
+    if not 0 < len(validation_bytes) <= min(budget, MAX_FILE_BYTES):
         raise ValueError('Saved release exceeds the total download budget')
     output = Path(output)
     if output.exists() and any(output.iterdir()):
@@ -72,7 +77,7 @@ def refresh(base, output, code_commit, source=Path('web'), reader=None):
 
     def download(pair):
         path, (sha, size) = pair
-        body = reader(path, size)
+        body = validation_bytes if path == validation else reader(path, size)
         if len(body) > size or (path != validation and len(body) != size) or hashlib.sha256(body).hexdigest() != sha:
             raise ValueError('Saved public asset checksum mismatch: ' + path)
         target = output / path

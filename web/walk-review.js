@@ -193,6 +193,29 @@ const WalkReview = (() => {
       const data = await load(), get = id => document.getElementById('walk-' + id);
       let view = 'complexes', purpose = 'station';
       const facilityKeys = Object.keys(purposes);
+      const fields = ['query','summary-sort','summary-direction',...facilityKeys.flatMap(p=>['destination','sort','direction'].map(f=>p+'-'+f))];
+      const defaults = {query:'','summary-sort':'name','summary-direction':'asc'};
+      for(const p of facilityKeys) Object.assign(defaults,{[p+'-sort']:'distance',[p+'-direction']:'asc',[p+'-destination']:'all'});
+      function save(push=false) {
+        const url = new URL(location.href), params=url.searchParams;
+        params.set('walk',view);
+        if(view==='destinations')params.set('purpose',purpose);else params.delete('purpose');
+        for(const key of fields){
+          const value=get(key).value;
+          if(value===defaults[key])params.delete(key);else params.set(key,value);
+        }
+        if(url.href!==location.href)history[push?'pushState':'replaceState'](null,'',url);
+      }
+      function restore(){
+        const params=new URLSearchParams(location.search);
+        view=params.get('walk')==='destinations'?'destinations':'complexes';
+        purpose=facilityKeys.includes(params.get('purpose'))?params.get('purpose'):'station';
+        for(const key of fields){
+          const field=get(key), value=params.get(key);
+          field.value=key==='query'?(value??'').slice(0,160):[...field.options].some(o=>o.value===value)?value:defaults[key];
+        }
+        render();
+      }
       function setTabs(names, active) {
         for (const name of names) {
           const button = get('tab-' + name);
@@ -225,7 +248,7 @@ const WalkReview = (() => {
         get(p + '-destination').innerHTML = '<option value="all">모든 ' + purposes[p] + '</option>' +
           destinationOptions(data, p).map(o => '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>').join('');
         for (const field of ['destination', 'sort', 'direction']) get(p + '-' + field).addEventListener('change', render);
-        get('tab-' + p).addEventListener('click', () => {purpose = p; render();});
+        get('tab-' + p).addEventListener('click', () => {purpose = p; render(); save(true);});
         get(p + '-rows').addEventListener('click', event => {
           const button = event.target.closest('[data-walk-detail]');
           if (!button) return;
@@ -233,7 +256,7 @@ const WalkReview = (() => {
           detailRow.hidden = !detailRow.hidden; button.setAttribute('aria-expanded', String(!detailRow.hidden));
         });
       }
-      for (const name of ['complexes', 'destinations']) get('tab-' + name).addEventListener('click', () => {view = name; render();});
+      for (const name of ['complexes', 'destinations']) get('tab-' + name).addEventListener('click', () => {view = name; render(); save(true);});
       for (const tabs of document.querySelectorAll('#walk-review [role="tablist"]')) {
         tabs.addEventListener('keydown', event => {
           const buttons = [...tabs.querySelectorAll('[role="tab"]')], current = buttons.indexOf(document.activeElement);
@@ -255,7 +278,10 @@ const WalkReview = (() => {
       });
       get('sources').innerHTML = data.sources.map(s => '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">' +
         esc(s.label) + '</a> · ' + esc(s.date) + (s.attribution ? '<small>' + esc(s.attribution) + '</small>' : '') + '</li>').join('');
-      render(); body.hidden = false;
+      for(const key of fields)get(key).addEventListener(key==='query'?'input':'change',()=>save());
+      get('reset').addEventListener('click',()=>save(true));
+      window.addEventListener('popstate',restore);
+      restore(); body.hidden = false;
       status.textContent = '문래 14개 단지·42개 경로의 검토용 자료입니다. 가격 모델·가격 순위에는 반영하지 않습니다.';
       if (location.hash === '#walk-review') document.getElementById('walk-review').scrollIntoView();
     } catch (error) {

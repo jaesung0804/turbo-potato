@@ -9,6 +9,7 @@ from urllib.request import urlopen
 import zipfile
 
 from estate.site.ui import copy_ui
+from estate.site.monthly_results import previous_assets
 
 MAX_BYTES = 128 * 1024 * 1024
 
@@ -18,7 +19,8 @@ def release_files(site):
     files = dict(manifest['ui_assets'])
     assets = [manifest[k] for k in ('catalog', 'history', 'recommendations', 'map')]
     assets += list(manifest['periods'].values())
-    assets += [manifest[k] for k in ('potential', 'transaction_valuation') if manifest.get(k)]
+    assets += [manifest[k] for k in ('potential', 'transaction_valuation', 'floor_predictions', 'audit') if manifest.get(k)]
+    assets += previous_assets(manifest)
     files.update({a['url']: a['sha256'] for a in assets})
     for name, expected in files.items():
         safe_name(name)

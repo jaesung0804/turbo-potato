@@ -52,7 +52,7 @@
       if (Number.isSafeInteger(r.summary_rows)) detail.append(element('p','최근 180일 신고 '+count(r.window_transactions)
         +' 중 지번 미확정 '+count(r.unassigned_window_transactions)+'은 지역 통계에만 포함했습니다. 공개 상세 '+number.format(r.summary_rows)+'개 그룹.'));
       const c=r.comparison;
-      if (c) detail.append(element('p','10월 PC 보존 원본과 비교 '+c.period_start+' ~ '+c.period_end+' · 기존 '+count(c.old_count)+' → 이번 '+count(c.new_count)
+      if (c) detail.append(element('p','직전 공개본의 같은 계약 기간과 비교 '+c.period_start+' ~ '+c.period_end+' · 기존 '+count(c.old_count)+' → 이번 '+count(c.new_count)
         +' · 순변동 '+count(c.net_change)+' · 취소 표시 '+count(c.old_cancelled)+' → '+count(c.new_cancelled)+' · 개별 정정 확인 '+count(c.confirmed_corrections)));
       box.append(detail); return box;
     }));

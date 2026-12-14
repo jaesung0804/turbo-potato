@@ -41,7 +41,7 @@ async function loadGuide(){
   document.getElementById('nowcast-info').innerHTML=`<p><b>${esc(n.release_note??'기존 월별 가격 모델')}</b></p><p class="score-note">월별 기준가 ${f(n.available_types)} / ${f(n.total_types)}개 평형 산출. 미산출 평형은 점수를 비워 둡니다. ${esc(n.note??'')}</p>${validation}`;
   if(n.regional_models){
    document.getElementById('capital-retraining-status').textContent=n.release_note+' · 검색·지도·상세·CSV의 기준가에 반영';
-   document.getElementById('capital-retraining-results').innerHTML='<p><b>현재 적용:</b> 9월 9일 사용자 요청에 따라 서울·경기는 전체 과거 재학습 사양을 채택했습니다. 인천은 기존 모델을 유지합니다. 아래 표는 적용 결정 전 실험 기록이며, 당시의 전체 지역 일괄 교체 기준과 현재의 지역별 채택을 구분합니다. 희소 단지의 오차 악화는 후속 검증 대상입니다.</p>'+document.getElementById('capital-retraining-results').innerHTML;
+   document.getElementById('capital-retraining-results').innerHTML='<p><b>9월 9일의 재학습 기록</b> 당시 서울·경기는 전체 과거 자료로 재학습하고 인천은 기존 모델을 유지했습니다. 아래 표는 당시 결정에 사용한 실험 결과입니다. 현재 가격의 기준일과 층별 예측 대상은 이 페이지 상단에서 확인하세요. 희소 단지의 오차 악화는 후속 검증 대상입니다.</p>'+document.getElementById('capital-retraining-results').innerHTML;
   }
  }
  if(m.model.model_version==='estate-reference-v4')document.getElementById('reference-method').textContent='v4 모델입니다. 동일 평형 전년도 가격 → 최근 3년 이력 → 유사 면적의 동·구·시도 가격 → 기존 주변 가격 순으로 비교 기준을 보완합니다. LightGBM은 이 기준에서의 가격 차이를 학습하고, 이전 연도에서 혼합 비중을 선택합니다. 모델은 버전·월별로 고정됩니다.';

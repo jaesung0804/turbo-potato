@@ -39,6 +39,15 @@ const EstateReleaseStatus = (() => {
           (price ? ' · 가격 산출 ' + manifest.model.nowcast.available_types.toLocaleString('ko-KR') +
                    '/' + manifest.model.nowcast.total_types.toLocaleString('ko-KR') + '개 평형' :
                    ' · 이 순위의 24개월 성과는 미관측');
+        if(update.manual_snapshot){
+          const v=manifest.model.nowcast,cmp=manifest.model.recent_price_comparison;
+          if(price)text.textContent=previous?
+            '이전 가격 · 월초 12월 1일 기준 · 비교 거래 11월 27일까지 · 과거 통계 10월 6일까지':
+            '가격 기준 '+update.origin+' · 입력 '+update.feature_cutoff+'까지 · 비교 '+cmp.window_start+' ~ '+cmp.window_end+
+            ' · 월초 고정 '+v.vintages.published_month_start.toLocaleString('ko-KR')+'개, 12월 14일 추가 '+v.vintages.mid_month_extension.toLocaleString('ko-KR')+'개';
+          else text.textContent=previous?'이전 상승잠재력 · 10월 1일 판단 · 입력 8월 31일까지':
+            '12월 1일 판단 · 입력 10월 31일까지 · 11월 30일 산출 · 18~24개월 결과 관측 전';
+        }
         const link = edition.querySelector('a');
         link.textContent = previous ? '갱신 결과 보기' : '이전 공개 결과 보기';
         function refreshLink() {
@@ -54,7 +63,7 @@ const EstateReleaseStatus = (() => {
     const node=document.getElementById(id);
     if (!node) return;
     const result=describe(manifest);
-    node.textContent='과거 거래 통계 · '+result.text;
+    node.textContent=(manifest.selected_model_edition==='previous'?'이전 통계 · ':'실거래 통계 · ')+result.text;
     node.classList.toggle('refresh-paused',result.warning);
   }
   return {describe, render, koreanDate};
