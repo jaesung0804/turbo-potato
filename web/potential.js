@@ -104,7 +104,7 @@ const Potential = (() => {
     document.getElementById('path-validation').hidden=!data.path_validation;
     document.getElementById('path-results').innerHTML=pathValidationHtml(data.path_validation);
     const refresh=data.refresh;
-    document.getElementById('potential-refresh').textContent=refresh?'후보는 월별로 보존하며 매월 10일 14:00(한국시간)에 갱신을 시도합니다. 같은 달 예측은 덮어쓰지 않고, 검증 실패 시 이전 공개 후보를 유지합니다.':'이 판단일의 고정 연구 후보입니다. 새 후보의 갱신 상태를 확인하려면 산출 시각을 함께 보세요.';
+    document.getElementById('potential-refresh').textContent='수동 갱신 · 월별 판단 시점의 예측을 보존합니다. 동일 월을 덮어쓰지 않으며, 검증 실패 시 이전 공개 후보를 유지합니다.';
     const households=data.household_register;
     document.getElementById('household-register').hidden=!households;
     document.getElementById('household-register-status').textContent=households?`공식 단지 ID ${households.official_complexes.toLocaleString('ko-KR')}개, 양수 전체 세대수 ${households.positive_households.toLocaleString('ko-KR')}개를 확보했습니다. ${households.meaning}`:'';

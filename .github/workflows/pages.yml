@@ -1,13 +1,6 @@
 name: Deploy dashboard to GitHub Pages
 on:
-  # Scheduled/full publication rebuilds data; manual UI-only publication reuses saved public data.
-  # Code pushes must only validate; publish via the existing schedule or dispatch.
-  workflow_run:
-    workflows: ['Refresh immutable monthly potential research']
-    types: [completed]
-    branches: [main]
-  schedule:
-    - cron: '35 20 * * *'
+  # Each operation, including publication after potential research, requires a manual request.
   workflow_dispatch:
     inputs:
       ui_only:
@@ -39,7 +32,6 @@ jobs:
   deploy:
     env:
       PAGES_ARTIFACT_NAME: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -78,7 +70,7 @@ jobs:
           node tests/check_bundle.cjs .work/site
       - name: Restore checksum-verified complete raw state
         id: restore_raw
-        if: github.event_name != 'workflow_dispatch' || inputs.ui_only != true
+        if: inputs.ui_only != true
         run: |
           set -euo pipefail
           if [ "$RESEARCH_STORAGE" = "backend" ]; then
@@ -90,7 +82,7 @@ jobs:
           python -m estate.data.storage.raw_state restore --state-dir .work/raw-state
       - name: Refresh recent transactions and rotate one historical month
         id: refresh_transactions
-        if: github.event_name == 'schedule' || (inputs.refresh == true && inputs.ui_only != true)
+        if: inputs.refresh == true && inputs.ui_only != true
         env:
           MOLIT_API_KEY: ${{ secrets.MOLIT_API_KEY }}
         run: |
@@ -99,13 +91,8 @@ jobs:
             python -m estate.data.preparation.refresh_public_csv --exports ".work/raw-state/public_csv_exports/$(TZ=Asia/Seoul date +%F)"
             echo 'ESTATE_REFRESH_STATUS=completed' >> "$GITHUB_ENV"
           elif [ -z "$MOLIT_API_KEY" ]; then
-            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-              echo '::error::MOLIT_API_KEY is required for the requested refresh.'
-              exit 1
-            fi
-            echo '::warning::MOLIT_API_KEY is missing. Preserving the verified saved collection and its original observation dates.'
-            echo 'ESTATE_REFRESH_STATUS=skipped_missing_key' >> "$GITHUB_ENV"
-            echo 'Transaction refresh skipped: private MOLIT_API_KEY is missing; saved data dates remain unchanged.' >> "$GITHUB_STEP_SUMMARY"
+            echo '::error::MOLIT_API_KEY is required for the requested refresh.'
+            exit 1
           else
             python -m estate.data.collection.transactions --refresh-months 3 --workers 2
             echo 'ESTATE_REFRESH_STATUS=completed' >> "$GITHUB_ENV"
@@ -120,11 +107,11 @@ jobs:
           python -m estate.data.storage.backend_state push --name estate-raw-state --state-dir .work/raw-state
           python -m estate.data.storage.rows --csv data/capital_area_apt_trade_transactions.csv --dataset apt-trades --snapshot-name estate-raw-state --state-dir .work/raw-state
       - name: Refresh dated public KB market context
-        if: github.event_name != 'workflow_dispatch' || inputs.ui_only != true
+        if: inputs.ui_only != true
         run: |
           python -m estate.data.collection.kb_statistics --previous .work/raw-state/market_context.json
       - name: Persist complete raw state and dated market context
-        if: github.event_name != 'workflow_dispatch' || inputs.ui_only != true
+        if: inputs.ui_only != true
         run: |
           set -euo pipefail
           python -m estate.data.storage.raw_state pack --state-dir .work/raw-state
@@ -142,7 +129,7 @@ jobs:
             fi
           fi
       - name: Restore immutable monthly models
-        if: github.event_name != 'workflow_dispatch' || inputs.ui_only != true
+        if: inputs.ui_only != true
         run: |
           set -euo pipefail
           if [ "$RESEARCH_STORAGE" = "backend" ]; then
@@ -159,7 +146,7 @@ jobs:
             fi
           fi
       - name: Restore the latest verified potential forecast
-        if: github.event_name != 'workflow_dispatch' || inputs.ui_only != true
+        if: inputs.ui_only != true
         run: |
           set -euo pipefail
           if [ "$RESEARCH_STORAGE" = "backend" ]; then
@@ -175,12 +162,12 @@ jobs:
             fi
           fi
       - name: Build full results with the frozen monthly model
-        if: github.event_name != 'workflow_dispatch' || inputs.ui_only != true
+        if: inputs.ui_only != true
         run: |
           python -m estate.site.build
           node tests/check_bundle.cjs .work/site
       - name: Persist the model before public deployment
-        if: github.event_name != 'workflow_dispatch' || inputs.ui_only != true
+        if: inputs.ui_only != true
         run: |
           set -euo pipefail
           python -m estate.data.storage.model_state pack --state-dir .work/model-state
@@ -196,7 +183,7 @@ jobs:
             fi
           fi
       - uses: actions/upload-artifact@v4
-        if: (github.event_name != 'workflow_dispatch' || inputs.ui_only != true) && env.RESEARCH_STORAGE != 'backend'
+        if: (inputs.ui_only != true) && env.RESEARCH_STORAGE != 'backend'
         with:
           name: estate-model-and-validation-${{ github.run_id }}
           path: |
