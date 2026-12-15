@@ -30,6 +30,13 @@ PRICE_WEIGHTS = "1eefac2f334a5b162c217ca6f15ea87411aaf754509931f07ff9a1b26a3359c
 NAMES = {"price": "price-overlay.json.gz", "rank": "potential-december.json.gz"}
 PINNED = {"price": "aafe069a1f5949b4ef710b6f29a1ffc62b8e12d5de9dc95db1d6efe11395a84c",
           "rank": "6d4db7bc5b719bd6bbb877de1c98aebd7802f3c97823ecd793a033e693ff5bd9"}
+# Dec 15 retrospective rerank. The original December publication remains
+# in monthly_results.applied_refs and is the ONLY target of the sealed audit.
+SEOUL_GYEONGGI = {
+    "edition": "seoul-gyeonggi-20261215",
+    "source_sha256": "06b95be1c02855e48cc4bab006dcaeeb4eb5f02254a0a8a030cb89845ccf89cf",
+    "sha256": "b28c331c36301a6dd0e0e1674f5990925f2957b100265c3e5a257a972c27fe4e",
+}
 SECTIONS = ("nowcast", "recent_price_comparison", "valuation")
 PRICE_FIELDS = ["current_valuation", "valuation_comparison", "recent_price_comparison"]
 TARGETS = 34240
@@ -81,7 +88,24 @@ def previous_assets(manifest):
     assets = [previous[k] for k in ("recommendations", "potential", "catalog", "history", "transaction_valuation")
               if previous.get(k)]
     assets.extend(previous.get("periods", {}).values())
+    if "potential_release" in manifest:
+        assets.append(manifest["monthly_results"]["applied_refs"]["potential"])
     return assets
+
+
+def december_publication(manifest):
+    """Allow the independent geography release only on its exact source and archive."""
+    current = manifest["potential"]
+    if "potential_release" not in manifest:
+        return current
+    monthly = manifest["monthly_results"]
+    require(manifest["potential_release"] == SEOUL_GYEONGGI and
+            current["sha256"] == SEOUL_GYEONGGI["sha256"] and
+            manifest["collection"]["sha256"] == SEOUL_GYEONGGI["source_sha256"] and
+            monthly["previous"]["potential"]["sha256"] == BASE_RANK and
+            manifest["audit"]["sha256"] == "3530e08a32457a9d5c92e3df955b4ed5ad32efc40c28b914865de6e71ce52277",
+            "geography_release_mismatch")
+    return monthly["applied_refs"]["potential"]
 
 
 def model_sections(model):
@@ -208,13 +232,15 @@ def install(site, reference, directory=None):
     if prior_run.get("manual_snapshot") == "2026-12-14":
         # A separately assembled December refresh has a new catalog and new reference
         # prices. Never overlay the Nov 30 positional result on those new IDs.
+        publication = december_publication(manifest)
         require(prior_run["origin"] == ORIGIN and prior_run["feature_cutoff"] == CUTOFF and
                 manifest["model"]["nowcast"]["sha256"] == PRICE_WEIGHTS and
                 manifest["model"]["recent_price_comparison"]["source_sha256"] == manifest["collection"]["sha256"] and
-                manifest["potential"]["sha256"] == PINNED["rank"] and
+                publication["sha256"] == PINNED["rank"] and
                 prior_run["previous"]["catalog"]["sha256"] == CATALOG and
                 prior_run["price_applied"] and prior_run["rank_applied"] and
-                all(prior_run["applied_refs"][key] == manifest[key] for key in ("recommendations","potential")),
+                prior_run["applied_refs"]["potential"] == publication and
+                prior_run["applied_refs"]["recommendations"] == manifest["recommendations"],
                 "manual_snapshot_provenance_changed")
         for ref in [manifest[k] for k in ("recommendations","potential","floor_predictions","catalog","audit")]+previous_assets(manifest):
             public_asset(site,ref)

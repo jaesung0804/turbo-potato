@@ -8,6 +8,12 @@ const data=JSON.parse(zlib.gunzipSync(fs.readFileSync('metadata/potential_candid
 context.data=data;context.filters={search:'',district:'all',min:null,max:null,area:'all',top:100,trades:3,sort:'rank'};
 assert.equal(run('Potential.filterRows(data.rows,filters).length'),data.cohort_size);
 assert.equal(run('Potential.filterRows(data.rows,filters)[0].research_rank'),1);
+context.boundary=[{...data.rows[0],gu:'11110'},{...data.rows[0],gu:'41820'}];
+assert.equal(run("Potential.filterRows(boundary,{...filters,region:'41'})[0].gu"),'41820');
+assert.equal(run("Potential.filterRows(boundary,{...filters,region:'11',district:['41820']}).length"),0);
+const missing=run("Potential.observationNote({district:'가평군',peer_complexes:3,parcel_confirmed:false},{cities:{가평군:{selected:1,selected_observed:0,hits:null}}})");
+assert.ok(missing.includes('적중률 —')&&missing.includes('5개 미만')&&missing.includes('지번 미확정'));
+assert.ok(!missing.includes('0%'));
 const result=run('Potential.filterRows(data.rows,{...filters,top:10})');
 assert.ok(result.length>0 && result.length<data.cohort_size*.11);
 assert.ok(result.every(r=>r.top_percent<=10));
