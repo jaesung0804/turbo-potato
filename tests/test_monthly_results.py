@@ -7,6 +7,28 @@ import pytest
 from estate.site import monthly_results as monthly
 
 
+def test_geography_is_independent_of_the_sealed_publication():
+    december = {"sha256": monthly.PINNED["rank"]}
+    october = {"sha256": monthly.BASE_RANK}
+    m = {
+        "potential_release": dict(monthly.SEOUL_GYEONGGI),
+        "potential": {"sha256": monthly.SEOUL_GYEONGGI["sha256"]},
+        "collection": {"sha256": monthly.SEOUL_GYEONGGI["source_sha256"]},
+        "audit": {"sha256": "3530e08a32457a9d5c92e3df955b4ed5ad32efc40c28b914865de6e71ce52277"},
+        "monthly_results": {"previous": {"potential": october}, "applied_refs": {"potential": december}},
+    }
+    assert monthly.december_publication(m) == december
+    assert monthly.previous_assets(m) == [october, december]
+    for key in ("collection", "audit", "potential", "potential_release"):
+        modified = copy.deepcopy(m)
+        modified[key]["sha256"] = "0" * 64
+        with pytest.raises(ValueError, match="geography_release_mismatch"):
+            monthly.december_publication(modified)
+    del m["potential_release"]
+    assert monthly.december_publication(m) == m["potential"]
+    assert monthly.previous_assets(m) == [october]
+
+
 def packed(value):
     return gzip.compress(json.dumps(value).encode(),mtime=0)
 

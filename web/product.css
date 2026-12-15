@@ -332,3 +332,10 @@ a { text-decoration-thickness: 1px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* A five-digit global rank must stay legible on narrow screens. */
+.potential-page .potential-rank b { font-size: clamp(17px, 4.7vw, 25px); white-space: nowrap; }
+#geography { overflow-wrap: anywhere; }
+#geography p { margin: .38rem 0; line-height: 1.55; }
+#geography summary { cursor: pointer; }
+#geography[hidden], .snapshot-audit[hidden] { display: none; }

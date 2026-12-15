@@ -105,6 +105,32 @@ const run=s=>vm.runInContext(s,context);
   assert.equal(potential.rows.length,potential.cohort_size,'Potential cohort must be complete');
   assert.equal(new Set(potential.rows.map(r=>r.key)).size,potential.cohort_size,'Potential identities must be unique');
   assert.equal(Math.max(...potential.rows.map(r=>r.research_rank)),potential.cohort_size);
+  if(manifest.potential_release){
+   const g=potential.geography, rows=potential.rows;
+   assert.equal(manifest.potential_release.sha256,manifest.potential.sha256);
+   assert.equal(potential.cohort_size,10250);
+   assert.equal(potential.hit_pct,null);
+   assert.equal(potential.label_status,'not_mature');
+   assert.equal(potential.new_cohort_observed_outcomes,0);
+   assert.ok(rows.every((r,i)=>/^(11|41)\d{3}$/.test(r.gu)&&r.research_rank===i+1&&r.entry_n===r.n180&&r.entry_n>=3));
+   assert.equal(new Set(rows.filter(r=>r.gu.startsWith('11')).map(r=>r.gu)).size,25);
+   const gg=rows.filter(r=>r.gu.startsWith('41'));
+   assert.equal(new Set(gg.map(r=>r.gu)).size,47);
+   assert.deepEqual([...new Set(gg.map(r=>r.district.split(' ')[0]))].sort(),Object.keys(g.cities).sort());
+   assert.equal(Object.keys(g.cities).length,31);
+   assert.equal(rows.filter(r=>r.lag_sensitivity.both_top_decile).length,588);
+   for(const city of ['가평군','연천군']){
+    assert.equal(g.cities[city].observed,0);
+    assert.equal(g.cities[city].hits,null);
+   }
+   context.editions=manifest;
+   for(const [query,n] of [['?asof=published',2815],['?modelEdition=previous',3454]]){
+    context.editionQuery=query;
+    const archive=await run('DashboardData.compressed(DashboardData.chooseSnapshot(editions,editionQuery).potential)');
+    assert.equal(archive.rows.length,n);
+    assert.ok(archive.rows.every(r=>r.gu.startsWith('11')||r.gu==='41210'));
+   }
+  }
   console.log(`Separate potential cohort verified: ${potential.cohort_size} types.`);
  }
  await run('state.dataStore.ensureHistory()');

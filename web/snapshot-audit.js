@@ -21,7 +21,7 @@
     return `<h2>수도권 저평가 비교 범위</h2>
       <p>2026년 12월 14일 한국시간 수동 수집. 통계와 비교 거래의 최신 계약일은 ${esc(m.generated_at)}입니다. 이후 접수된 신고와 취소에 따라 달라질 수 있습니다.</p>
       ${tiles([['가격 기준일','2026.12.01','모델 입력 10월 31일까지'],['90일 비교 거래','09.13 ~ 12.11','같은 단지와 전용면적의 중앙가'],['전체 평형',fmt(c.after.all.types)+'개','2026년 거래가 있는 82개 시군구'],['기본 조건',fmt(c.after.all.evidence)+'개','두 기간에 거래가 각각 3건 이상']])}
-      <p>기존 가격 비교도 서울·경기·인천을 포함했습니다. 이번에는 수도권 83개 시군구를 다시 확인했습니다. 옹진군은 올해 해당 자료의 적격 거래가 없어 점수를 부여하지 않았습니다. 서울·광명은 별도 상승잠재력 연구의 범위입니다.</p>
+      <p>기존 가격 비교도 서울·경기·인천을 포함했습니다. 이번에는 수도권 83개 시군구를 다시 확인했습니다. 옹진군은 올해 해당 자료의 적격 거래가 없어 점수를 부여하지 않았습니다. 이 검증 자료의 상승잠재력은 이전 서울·광명 범위입니다.</p>
       ${table('직전 공개본 → 이번 공개본, 전용면적별 개수',['지역','전체','P50 산출','가격 비교점수','기본 조건'],order.map(k=>[regions[k],...['types','valued','scored','evidence'].map(f=>diff(k,f))]))}
       <p>이전 평형 ${fmt(c.retained_p50)}개의 월초 P50을 유지했습니다. ${fmt(c.vintages.mid_month_extension)}개는 12월 14일에 추가로 계산했습니다. 점수 상위 100개 중 ${fmt(c.top100_overlap)}개가 직전 공개본과 겹칩니다. 표본이 달라져 같은 매물의 수익률로 해석할 수 없습니다.</p>
       <details><summary>학교, 주차, 역과 생활시설 대조 결과</summary>
@@ -85,11 +85,11 @@
   }
   function potential(d,compact=false) {
     const p=d.potential,c=p.current;
-    const title=`<h2>공시 시차를 바꾸면 얼마나 남을까?</h2>
+    const title=`<h2>이전 서울·광명 공개본의 공시 시차 비교</h2>
       <p>서울 25개 구와 광명, 3~20층에서 비교합니다. 12월 1일 순위 상위 10% 중 <b>${fmt(c.both)} / ${fmt(c.top)}개(${pct(c.retained_pct,1)})</b>가 61일 가정에서도 상위에 남았습니다. ${c.not_top}개는 순위 밖이고 ${c.ineligible}개는 대안 조건 미충족입니다.</p>
       <p>이 수치는 순위 유지율입니다. ${esc(c.outcome_start)} ~ ${esc(c.outcome_end)}에 같은 면적 거래가 3건 이상 있어야 결과를 계산합니다. 현재 결과 관측은 0건으로 적중률은 미산출입니다. 첫 검토일은 기본 가정에서 ${esc(c.label_maturity)}, 61일 가정에서 ${esc(c.alternate_maturity)}입니다.</p>`;
     if(compact)return title+'<a href="potential-validation.html#lag-study">두 시차에서 모델과 단순 기준선 비교</a>';
-    const methods=[['v2','운영 v2'],['volume','180일 거래량'],['low_relative_price','낮은 상대가격']];
+    const methods=[['v2','당시 v2'],['volume','180일 거래량'],['low_relative_price','낮은 상대가격']];
     const scenarios=[['historical_policy','당시 제도 가정'],['uniform61','61일 가정']];
     const byLag=scenarios.flatMap(([s,label])=>methods.map(([k,method])=>{
       const v=p.results[s].epoch_means[k];return [label,method,fmt(v.spearman,3),pct(v.observation_pct),pct(v.hit_pct)];
@@ -110,12 +110,14 @@
     const response=await fetch('data/dashboard_manifest.json',{cache:'no-cache'});
     if(!response.ok)throw Error('공개 명세 응답 실패');
     const m=await response.json();
-    if(!m.audit||new URLSearchParams(location.search).get('modelEdition')==='previous'&&box.dataset.audit==='candidate'){
+    const params=new URLSearchParams(location.search);
+    if(!m.audit||box.dataset.audit==='candidate'&&(params.get('modelEdition')==='previous'||
+       (m.potential_release&&params.get('asof')!=='published'))){
       box.hidden=true;return;
     }
     const d=await DashboardData.compressed(m.audit);
     if(d.as_of!==m.collection.cutoff||d.ledger.source_sha256!==m.collection.sha256||
-       d.potential.publication_sha256!==m.potential.sha256)throw Error('자료 기준일 불일치');
+       d.potential.publication_sha256!==(m.potential_release?m.monthly_results.applied_refs.potential:m.potential).sha256)throw Error('자료 기준일 불일치');
     const mode=box.dataset.audit;
     const link=`<p><a download href="${esc(m.audit.url)}">검증 집계 내려받기 (JSON.GZ)</a></p>`;
     if(mode==='research')box.innerHTML=scope(d,m)+tracking(d)+floors(d)+

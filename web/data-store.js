@@ -15,7 +15,12 @@ const DashboardData = (() => {
   }
   function chooseSnapshot(manifest, search = typeof location === 'undefined' ? '' : location.search) {
     const update = manifest.monthly_results;
-    if (!update?.previous || !search || new URLSearchParams(search).get('modelEdition') !== 'previous') return manifest;
+    if (!search || !update?.previous) return manifest;
+    const query = new URLSearchParams(search);
+    if (manifest.potential_release && query.get('asof') === 'published' && query.get('modelEdition') !== 'previous') {
+      return {...manifest, potential:update.applied_refs.potential, selected_model_edition:'published'};
+    }
+    if (query.get('modelEdition') !== 'previous') return manifest;
     const previous = update.previous;
     return {...manifest,
       ...(update.price_applied && previous.catalog ? {...previous, floor_predictions:null, audit:null} : {}),

@@ -52,11 +52,19 @@ const EstateReleaseStatus = (() => {
           else text.textContent=previous?'이전 상승잠재력 · 10월 1일 판단 · 입력 8월 31일까지':
             '12월 1일 판단 · 입력 10월 31일까지 · 11월 30일 산출 · 18~24개월 결과 관측 전';
         }
+        const expanded = !price && manifest.potential_release;
+        const published = manifest.selected_model_edition === 'published';
+        if (expanded) {
+          text.textContent = previous ? '이전 서울·광명 · 10월 1일 판단 · 8월 31일 마감' :
+            published ? '이전 서울·광명 · 12월 1일 판단 · 11월 30일 사전 산출' :
+            '서울 25구·경기 31시군 · 12월 1일 소급 · 12월 14일 수집 · 15일 산출';
+        }
         const link = edition.querySelector('a');
-        link.textContent = previous ? '최신 공개본' : '직전 공개본';
+        link.textContent = previous || published ? '최신 공개본' : expanded ? '이전 서울·광명 10월' : '직전 공개본';
         function refreshLink() {
           const target = new URL(location.href);
-          if (previous) target.searchParams.delete('modelEdition');
+          if (expanded) target.searchParams.delete('asof');
+          if (previous || published) target.searchParams.delete('modelEdition');
           else target.searchParams.set('modelEdition', 'previous');
           link.href = target.pathname + target.search + target.hash;
         }
